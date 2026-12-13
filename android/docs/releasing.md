@@ -20,8 +20,13 @@ Set these values in **Settings → Secrets and variables → Actions**:
 ## Publish an update
 
 Push Android changes through a pull request to `custom`, or select **Actions → Android APK → Run workflow**.
-Choose **Force** to rebuild an unchanged revision. Each new run uses its run number as the Android
-version code. The release package is `ai.opencode.mobilecode.inbox`.
+Choose **Force** to rebuild an unchanged revision. The release package is `ai.opencode.mobilecode.inbox`.
+
+The APK version and GitHub tag use the latest stable `android/vX.Y.Z` tag reachable from the
+imported upstream revision. For example, `0.9.4-1` is the first fork release based on `0.9.4`.
+The next is `0.9.4-2`. After importing `0.9.5`, the first release is `0.9.5-1`. Only release
+tags count toward the suffix. Android uses the workflow run number as its separate `versionCode`
+so updates still install when the suffix resets.
 
 At 03:30 UTC the workflow checks [OpenCode Mobile](https://github.com/anomalyco/opencode-mobile)
 for changes under `android/` since the revision in `.github/android-upstream`. It applies the

@@ -35,6 +35,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       build: ${{ steps.plan.outputs.build }}
+      version: ${{ steps.plan.outputs.version }}
       upstream: ${{ steps.plan.outputs.upstream }}
       tree: ${{ steps.plan.outputs.tree }}
     steps:
@@ -50,12 +51,16 @@ jobs:
           set -euo pipefail
           if [[ $GITHUB_EVENT_NAME == schedule || $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
             bash .github/release/android/sync.sh
+          fi
+          version=$(bash .github/release/android/version.sh)
+          if [[ $GITHUB_EVENT_NAME == schedule || $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
             last=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft == false and .prerelease == false)][0].tag_name // empty')
-            if [[ $FORCE != true && -n $last ]] && git diff --cached --quiet "$last" -- android .github; then
+            if [[ $FORCE != true && $last == "v${version%-*}-"* ]] && git diff --cached --quiet "$last" -- android .github; then
               echo 'No Android or build changes since the last release.'
               exit 0
             fi
           fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "upstream=$(cat .github/android-upstream)" >> "$GITHUB_OUTPUT"
           echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
           echo 'build=true' >> "$GITHUB_OUTPUT"
@@ -69,7 +74,7 @@ jobs:
       digest: ${{ steps.apk.outputs.digest }}
     env:
       OC_VERSION_CODE: ${{ github.run_number }}
-      OC_VERSION_NAME: 0.1.${{ github.run_number }}
+      OC_VERSION_NAME: ${{ needs.plan.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -122,7 +127,7 @@ jobs:
     env:
       UPSTREAM: ${{ needs.plan.outputs.upstream }}
       TREE: ${{ needs.plan.outputs.tree }}
-      VERSION: 0.1.${{ github.run_number }}
+      VERSION: ${{ needs.plan.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:

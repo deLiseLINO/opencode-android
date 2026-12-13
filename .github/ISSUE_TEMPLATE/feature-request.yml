@@ -1,18 +1,7 @@
 name: Feature request
-description: Suggest an idea or improvement for the Android or iOS app
+description: Suggest an improvement to this Android fork
 labels: ["enhancement"]
 body:
-  - type: dropdown
-    id: platform
-    attributes:
-      label: Platform
-      options:
-        - Android
-        - iOS
-        - Both
-    validations:
-      required: true
-
   - type: textarea
     id: description
     attributes:

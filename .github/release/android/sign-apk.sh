@@ -10,7 +10,8 @@
 
 # SHA-256 of the sideload key's certificate. An APK signed with any other key
 # can't update an installed one.
-SIDELOAD_CERT_SHA256=20f14410393ac82a006493a4d3f2deaf4b348d391ab174b240c1ab1efec29441
+SIDELOAD_CERT_SHA256=${APK_SIGNER_SHA256:?Missing APK_SIGNER_SHA256}
+[[ $SIDELOAD_CERT_SHA256 =~ ^[0-9a-f]{64}$ ]] || die "Invalid signing fingerprint"
 
 [ $# -eq 2 ] || die "Usage: sign-apk.sh <unsigned.apk> <signed.apk>"
 : "${ANDROID_SIDELOAD_KEYSTORE_BASE64:?}" "${ANDROID_SIDELOAD_KEYSTORE_PASSWORD:?}" "${ANDROID_HOME:?}"

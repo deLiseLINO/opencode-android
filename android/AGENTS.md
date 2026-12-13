@@ -3,12 +3,9 @@
 <!-- tallow -->
 
 The OpenCode app for Android (Kotlin, Jetpack Compose, Material 3 Expressive).
-Lives in `android/` of github.com/anomalyco/opencode-mobile. Work goes on a feature branch → squash-merged PR
-into `dev`, the default branch.
-CI (`.github/workflows/ci.yml` at the repo root) runs `scripts/check.sh` on every PR and push to `dev` that changes `android/`; such a push to
-`dev` also publishes the debug APK as the `android/dev-latest` pre-release.
-`.github/workflows/android-release.yml` releases `dev` to Google Play at noon and 6 p.m. Central; run it
-by hand to release sooner (`gh workflow run android-release.yml --ref dev -f bump=patch`).
+This fork tracks `android/` from anomalyco/opencode-mobile. Open pull requests against `custom`.
+The Android APK workflow runs unit tests and builds the unsigned release APK. A separate job signs
+and publishes the APK on GitHub Releases for `custom` only.
 
 ## The iOS app is a reference
 
@@ -242,8 +239,8 @@ Add a new library only with a one-line justification here.
 
 ## Commits
 
-- Commit every completed, verified change on a feature branch and open a PR into `dev` (never
-  commit to `dev` directly), one coherent change per commit. The message says what changed,
+- Commit every completed, verified change on a feature branch and open a PR into `custom` (never
+  commit to `custom` directly), one coherent change per commit. The message says what changed,
   why, and what was verified (commands run, emulator checks); call out removed or replaced
   behaviour.
 - PRs that change visuals should include videos or images of the change.

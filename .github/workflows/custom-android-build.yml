@@ -1,184 +1,165 @@
-name: Custom Android build
-
-# Rebases `custom` onto anomalyco/opencode-mobile `dev`, runs Android unit tests, builds the
-# R8-optimized `fastDebug` APK signed with our persistent keystore (so releases install over each
-# other and alongside the official app), and publishes it as a GitHub Release.
-# Runs once a day and skips the build when neither upstream `dev` nor `custom` has moved.
+name: Android APK
 
 on:
   schedule:
-    - cron: "30 3 * * *"
+    - cron: '30 3 * * *'
   push:
     branches: [custom]
-    paths:
-      - "android/**"
-      - ".github/workflows/custom-android-build.yml"
+    paths: &build_paths
+      - 'android/**'
+      - '.github/android-upstream'
+      - '.github/gradle/**'
+      - '.github/release/android/**'
+      - '.github/workflows/custom-android-build.yml'
+  pull_request:
+    branches: [custom]
+    paths: *build_paths
   workflow_dispatch:
     inputs:
       force:
-        description: Build and release even if nothing changed since the last release
+        description: Build even if this revision already has a release
         type: boolean
         default: false
-      sync_upstream:
-        description: Rebase `custom` onto anomalyco/opencode-mobile `dev` before building
-        type: boolean
-        default: true
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: custom-android-build
-  cancel-in-progress: false
+  group: android-${{ github.event.pull_request.number || 'release' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   plan:
-    if: github.ref == 'refs/heads/custom'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/custom'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     outputs:
       build: ${{ steps.plan.outputs.build }}
-      sha: ${{ steps.plan.outputs.sha }}
       upstream: ${{ steps.plan.outputs.upstream }}
-      tag: ${{ steps.plan.outputs.tag }}
+      tree: ${{ steps.plan.outputs.tree }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: custom
           fetch-depth: 0
-
+          persist-credentials: false
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-          FORCE: ${{ inputs.force || 'false' }}
-          SYNC_UPSTREAM: ${{ github.event_name == 'schedule' && 'true' || (github.event_name == 'workflow_dispatch' && inputs.sync_upstream || 'false') }}
+          FORCE: ${{ inputs.force || false }}
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git remote add upstream https://github.com/anomalyco/opencode-mobile.git
-          git fetch --no-tags upstream dev
-          upstream=$(git rev-parse upstream/dev)
-
-          if [ "$SYNC_UPSTREAM" = "true" ]; then
-            current_base=$(git merge-base HEAD upstream/dev)
-            if [ "$current_base" != "$upstream" ]; then
-              git rebase upstream/dev || {
-                git rebase --abort
-                echo "::error::Custom commits no longer rebase cleanly onto anomalyco/opencode-mobile dev ($upstream)."
-                exit 1
-              }
-              git push origin upstream/dev:refs/heads/dev
-              git push --force-with-lease origin HEAD:custom
+          if [[ $GITHUB_EVENT_NAME == schedule || $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
+            bash .github/release/android/sync.sh
+            last=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft == false and .prerelease == false)][0].tag_name // empty')
+            if [[ $FORCE != true && -n $last ]] && git diff --cached --quiet "$last" -- android .github; then
+              echo 'No Android or build changes since the last release.'
+              exit 0
             fi
           fi
-
-          sha=$(git rev-parse HEAD)
-          base=$(git merge-base HEAD upstream/dev)
-          short_base=${base::7}
-          short_sha=${sha::7}
-          tag="android-${short_base}-${short_sha}"
-
-          last_sha=$(gh release view --json body --jq .body 2>/dev/null | sed -n 's/^commit: //p' || true)
-          if [ "$sha" = "$last_sha" ] && [ "$FORCE" != "true" ]; then
-            echo "Commit $sha (upstream $base) is already published."
-            echo "build=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          {
-            echo "build=true"
-            echo "sha=$sha"
-            echo "upstream=$base"
-            echo "tag=$tag"
-          } >> "$GITHUB_OUTPUT"
+          echo "upstream=$(cat .github/android-upstream)" >> "$GITHUB_OUTPUT"
+          echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
+          echo 'build=true' >> "$GITHUB_OUTPUT"
 
   build:
     needs: plan
     if: needs.plan.outputs.build == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    outputs:
+      digest: ${{ steps.apk.outputs.digest }}
     env:
-      GH_TOKEN: ${{ github.token }}
       OC_VERSION_CODE: ${{ github.run_number }}
-      OC_VERSION_SUFFIX: ${{ needs.plan.outputs.tag }}
+      OC_VERSION_NAME: 0.1.${{ github.run_number }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ needs.plan.outputs.sha }}
+          fetch-depth: 0
           persist-credentials: false
-
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+      - name: Check the source tree
+        env:
+          UPSTREAM: ${{ needs.plan.outputs.upstream }}
+          TREE: ${{ needs.plan.outputs.tree }}
+        run: |
+          if [[ $(cat .github/android-upstream) != "$UPSTREAM" ]]; then
+            bash .github/release/android/sync.sh "$UPSTREAM"
+          fi
+          test "$(git write-tree)" = "$TREE"
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
           java-version: 17
-
-      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
         with:
-          packages: platform-tools
-
-      - name: Install Android SDK platform and build tools
-        run: yes | sdkmanager "platforms;android-37.1" "build-tools;37.0.0" > /dev/null
-
-      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+          packages: platform-tools platforms;android-37.1 build-tools;37.0.0
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
         with:
-          build-root-directory: android
-
-      - name: Prepare signing keystore and Maven mirror
-        env:
-          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+      - name: Test and assemble the unsigned APK
         run: |
-          set -euo pipefail
-          home="$RUNNER_TEMP/android-user-home"
-          mkdir -p "$home"
-          echo "$DEBUG_KEYSTORE_B64" | base64 -d > "$home/debug.keystore"
-          echo "ANDROID_USER_HOME=$home" >> "$GITHUB_ENV"
-          install -Dm644 .github/gradle/maven-mirror.init.gradle.kts \
-            "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/maven-mirror.init.gradle.kts"
-
-      - name: Run unit tests and assemble fastDebug APK
-        working-directory: android
+          install -Dm644 .github/gradle/maven-mirror.init.gradle.kts "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/maven-mirror.init.gradle.kts"
+          android/gradlew -p android :core:testDebugUnitTest :feature:settings:testDebugUnitTest \
+            :feature:drawer:testDebugUnitTest :feature:system:testDebugUnitTest :app:testDebugUnitTest :app:assembleRelease
+      - id: apk
         run: |
-          ./gradlew :core:testDebugUnitTest :feature:settings:testDebugUnitTest :feature:drawer:testDebugUnitTest :app:testDebugUnitTest :app:assembleFastDebug
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: failure()
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk unsigned.apk
+          echo "digest=$(sha256sum unsigned.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.event_name != 'pull_request'
         with:
-          name: reports-${{ needs.plan.outputs.tag }}
-          path: |
-            android/**/build/reports/
-            android/**/build/test-results/
-          retention-days: 7
+          name: unsigned-apk
+          overwrite: true
+          path: unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
 
-      - name: Publish GitHub Release
-        env:
-          EXPECTED_SIGNER: ${{ vars.APK_SIGNER_SHA256 }}
-          TAG: ${{ needs.plan.outputs.tag }}
-          SHA: ${{ needs.plan.outputs.sha }}
-          UPSTREAM: ${{ needs.plan.outputs.upstream }}
+  publish:
+    needs: [plan, build]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/custom'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      UPSTREAM: ${{ needs.plan.outputs.upstream }}
+      TREE: ${{ needs.plan.outputs.tree }}
+      VERSION: 0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Reproduce the tested revision
         run: |
-          set -euo pipefail
-          cp android/app/build/outputs/apk/fastDebug/app-fastDebug.apk opencode-android.apk
-          signer=$("$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs opencode-android.apk \
-            | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
-          if [[ ! "$EXPECTED_SIGNER" =~ ^[0-9a-fA-F]{64}$ || "$signer" != "${EXPECTED_SIGNER,,}" ]]; then
-            echo "::error::Set APK_SIGNER_SHA256 to the signing certificate's SHA-256 digest."
-            exit 1
+          if [[ $(cat .github/android-upstream) != "$UPSTREAM" ]]; then
+            bash .github/release/android/sync.sh "$UPSTREAM"
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "chore(android): sync upstream Android changes at ${UPSTREAM:0:10}"
           fi
-
-          gh release delete "$TAG" --yes --cleanup-tag > /dev/null 2>&1 || true
-          notes=$(cat <<EOF
-          R8-optimized \`fastDebug\` build (installs alongside the official OpenCode app as \`ai.opencode.mobilecode.debug\`).
-
-          upstream: ${UPSTREAM}
-          commit: ${SHA}
-          versionCode: ${OC_VERSION_CODE}
-          EOF
-          )
-          gh release create "$TAG" opencode-android.apk --latest --target "$SHA" \
-            --title "OpenCode Android · ${TAG#android-}" \
-            --notes "$notes"
-
-          gh release list --limit 100 --json tagName --jq '.[].tagName' | grep '^android-' | tail -n +11 | \
-            xargs -r -I{} gh release delete {} --yes --cleanup-tag
+          test "$(git rev-parse HEAD^{tree})" = "$TREE"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: unsigned-apk
+          path: ${{ runner.temp }}/apk
+      - name: Verify the unsigned APK
+        env:
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          [[ $DIGEST =~ ^[0-9a-f]{64}$ ]]
+          echo "$DIGEST  $RUNNER_TEMP/apk/unsigned.apk" | sha256sum -c -
+      - name: Sign and verify the APK
+        env:
+          APK_SIGNER_SHA256: ${{ vars.APK_SIGNER_SHA256 }}
+          ANDROID_SIDELOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_SIDELOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          bash .github/release/android/sign-apk.sh "$RUNNER_TEMP/apk/unsigned.apk" opencode-android.apk
+          sha256sum opencode-android.apk > SHA256SUMS
+      - name: Publish the tested revision and APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/custom | cut -f1)" = "$GITHUB_SHA"
+          git push origin HEAD:refs/heads/custom
+          gh release create "v$VERSION" opencode-android.apk SHA256SUMS --target "$(git rev-parse HEAD)" \
+            --title "OpenCode for Android $VERSION" --latest \
+            --notes "Unofficial Android 13+ build. Installs alongside the official app. Based on [OpenCode Mobile](https://github.com/anomalyco/opencode-mobile/commit/$UPSTREAM)."

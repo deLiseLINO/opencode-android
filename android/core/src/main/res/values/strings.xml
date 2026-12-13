@@ -21,6 +21,7 @@
     <string name="core_experiment_voice_session_delegator_title">OpenCode Session Delegator</string>
     <string name="core_experiment_share_screen_with_agents_title">Share Screen with Agents</string>
     <string name="core_experiment_inbox_sidebar_title">Inbox Sidebar</string>
+    <string name="core_experiment_inbox_home_title">Inbox Home</string>
     <string name="core_experiment_session_list_title">Session List Options</string>
     <string name="core_experiment_session_live_activity_title">Session Live Updates</string>
     <string name="core_experiment_sound_effects_title">Sound Effects</string>

@@ -4,6 +4,8 @@ import ai.opencode.core.log.SystemActionOrigin
 import ai.opencode.core.dependencies.DateClient
 import ai.opencode.core.dependencies.DependencyKey
 import ai.opencode.core.dependencies.dependency
+import ai.opencode.core.experiments.ExperimentalFeatures
+import ai.opencode.core.sharing.ExperimentalFeature
 import ai.opencode.core.sharing.SharedKeys
 import ai.opencode.feature.transcript.SessionSeenWatermarks
 import ai.opencode.feature.transcript.sessionSeenWatermarks
@@ -138,6 +140,10 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
         /** The other saved server [drawerProject] belongs to; null for this server's. */
         val drawerProjectServer: OpenCodeServer? = null,
         val otherServerReads: Map<String, Instant> = emptyMap(),
+        /** Inbox Home: every other saved server's sessions, kept live by its own event stream. */
+        val otherServerFeeds: Map<String, OtherServerFeed> = emptyMap(),
+        /** Inbox Home: the other servers whose event stream runs. */
+        val otherServerStreams: Set<String> = emptySet(),
         /** Mirror of `SharedKeys.lastViewedSessionIDs`. */
         val lastViewedSessionIDs: Map<String, String> = emptyMap(),
         /** Mirror of `SharedKeys.sessionReadDates`. */
@@ -224,6 +230,8 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
         val dictationActivity: DictationActivityAttributes.ContentState? = null,
         /** Whether the drawer last arrived open. */
         val isDrawerOpen: Boolean = false,
+        /** Inbox Home (experimental): the inbox covers the session, which waits beneath it unread. */
+        val showsInbox: Boolean = false,
         /** Whether the drawer button can show its label: not beside a wide window's sidebar. */
         val showsDrawerLabel: Boolean = true,
         /** How far this connection (or return to the app) has read Home. */
@@ -555,29 +563,40 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
              * (or a draft) open. Reads shared keys, so call it from a reducer or effect (a
              * dependency context).
              */
-            operator fun invoke(server: OpenCodeServer, snapshot: OpenCodeHomeSnapshot, loaded: Boolean = true): State {
-                val base = State(
-                    connection = HomeConnectionFeature.State(server = server),
-                    snapshotLoaded = loaded,
-                    projects = snapshot.projects,
-                    sessions = snapshot.sessions,
-                    activeSessionIDs = snapshot.activeSessionIDs,
-                    activeSessionParents = snapshot.activeSessionParents ?: emptyMap(),
-                    sessionPages = SessionPages(older = SessionPageCursor(next = snapshot.nextCursor)),
-                    pinnedSessionKeys = shared(SharedKeys.pinnedSessionKeys).value,
-                    openSessionKeys = shared(SharedKeys.openSessionKeys).value,
-                    lastViewedSessionIDs = shared(SharedKeys.lastViewedSessionIDs).value,
-                    sessionReadDates = shared(SharedKeys.sessionReadDates).value,
-                    sessionSeenWatermarks = shared(SharedKeys.sessionSeenWatermarks).value,
-                    manuallyUnreadSessionKeys = shared(SharedKeys.manuallyUnreadSessionKeys).value,
-                    mutedSessionKeys = shared(SharedKeys.mutedSessionKeys).value,
-                    hiddenSessionKeys = shared(SharedKeys.hiddenSessionKeys).value,
-                    isSidebarShown = shared(SharedKeys.sidebarShown).value,
-                    showsWhatsNewButton = WhatsNewFeature.State().showsButton,
-                    initializedInboxServerIDs = shared(SharedKeys.initializedInboxServerIDs).value,
-                )
-                return base.restoringTranscriptCache().restoringInitialSession()
+        operator fun invoke(
+            server: OpenCodeServer,
+            snapshot: OpenCodeHomeSnapshot,
+            loaded: Boolean = true,
+            openingSessionID: String? = null,
+        ): State {
+            val base = State(
+                connection = HomeConnectionFeature.State(server = server),
+                snapshotLoaded = loaded,
+                projects = snapshot.projects,
+                sessions = snapshot.sessions,
+                activeSessionIDs = snapshot.activeSessionIDs,
+                activeSessionParents = snapshot.activeSessionParents ?: emptyMap(),
+                sessionPages = SessionPages(older = SessionPageCursor(next = snapshot.nextCursor)),
+                pinnedSessionKeys = shared(SharedKeys.pinnedSessionKeys).value,
+                openSessionKeys = shared(SharedKeys.openSessionKeys).value,
+                lastViewedSessionIDs = shared(SharedKeys.lastViewedSessionIDs).value,
+                sessionReadDates = shared(SharedKeys.sessionReadDates).value,
+                sessionSeenWatermarks = shared(SharedKeys.sessionSeenWatermarks).value,
+                manuallyUnreadSessionKeys = shared(SharedKeys.manuallyUnreadSessionKeys).value,
+                mutedSessionKeys = shared(SharedKeys.mutedSessionKeys).value,
+                hiddenSessionKeys = shared(SharedKeys.hiddenSessionKeys).value,
+                isSidebarShown = shared(SharedKeys.sidebarShown).value,
+                showsWhatsNewButton = WhatsNewFeature.State().showsButton,
+                initializedInboxServerIDs = shared(SharedKeys.initializedInboxServerIDs).value,
+            )
+            if (dependency(ExperimentalFeatures)(ExperimentalFeature.inboxHome)) {
+                val restored = base.restoringTranscriptCache()
+                // Skip building a throwaway draft when a tapped session is about to open immediately.
+                if (openingSessionID != null) return restored.copy(showsInbox = true).syncingTranscriptCover().markingTopScreen()
+                return restored.openingDraft(reason = "Inbox Home opened").copy(showsInbox = true).syncingTranscriptCover().markingTopScreen()
             }
+            return base.restoringTranscriptCache().restoringInitialSession()
+        }
 
             /** An inert Home for a view whose parent no longer holds one (never reduced). */
             fun placeholder(server: OpenCodeServer): State = State(connection = HomeConnectionFeature.State(server = server))
@@ -690,6 +709,12 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
         data class SessionActivitySettled(val sessionID: String, val items: List<OpenCodeTranscriptItem>) : Action
         /** The view opened the drawer `drawerOpenRequest` asked for. */
         data object DrawerOpenRequestHandled : Action
+        /** Inbox Home: Back on the open session's header, system back at its root, or swiping open. */
+        data object BackToInboxTapped : Action
+        /** Inbox Home: swiping the full-screen inbox shut to return to the mounted session. */
+        data object InboxSwipedClosed : Action
+        /** Inbox Home: a collapsible section's header, or Recent's Show More / Show Less. */
+        data class InboxHomeSectionToggled(val kind: InboxHomeSection.Kind) : Action
         data class SessionTapped(val sessionID: String) : Action
         /** The unsent outbox changed: the list's unsent sessions are read again. */
         data object UnsentDraftsChanged : Action
@@ -700,6 +725,28 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
         data class DrawerProjectChanged(val project: OpenCodeProject?, val server: OpenCodeServer? = null) : Action
         /** Session List Options: another saved server's sessions, read for the list. */
         data class OtherServerSnapshotLoaded(val server: OpenCodeServer, val snapshot: OpenCodeHomeSnapshot) : Action
+        /** Inbox Home: another server's list, running sessions and archived sessions, read again. */
+        data class OtherServerFeedLoaded(
+            val server: OpenCodeServer,
+            val snapshot: OpenCodeHomeSnapshot,
+            val archived: List<OpenCodeSession>? = null,
+        ) : Action
+        /** Inbox Home: another server's roots waiting on the reader. */
+        data class OtherServerAttentionLoaded(val server: OpenCodeServer, val sessionIDs: Set<String>) : Action
+        /** Inbox Home: an event from another server's stream that changes its list or a row's status. */
+        data class OtherServerEvent(val server: OpenCodeServer, val event: OpenCodeServerEvent) : Action
+        /** Inbox Home: another server's stream dropped or rejected credentials. */
+        data class OtherServerStreamEnded(val server: OpenCodeServer, val credentialsRejected: Boolean = false) : Action
+        /** Inbox Home: selection actions on another saved server's session (without switching servers). */
+        data class OtherServerMarkRead(val server: OpenCodeServer, val sessionID: String) : Action
+        data class OtherServerMarkUnread(val server: OpenCodeServer, val sessionID: String) : Action
+        data class OtherServerTogglePin(val server: OpenCodeServer, val sessionID: String) : Action
+        data class OtherServerToggleMute(val server: OpenCodeServer, val sessionID: String) : Action
+        data class OtherServerToggleHidden(val server: OpenCodeServer, val sessionID: String) : Action
+        data class OtherServerArchive(val server: OpenCodeServer, val sessionID: String, val title: String) : Action
+        data class OtherServerUnarchive(val server: OpenCodeServer, val sessionID: String, val title: String) : Action
+        data class OtherServerDelete(val server: OpenCodeServer, val sessionID: String, val title: String) : Action
+        data class OtherServerActionFailed(val failure: DrawerFailure) : Action
         /** Session List Options: + on a project's header. */
         data class NewSessionInProjectTapped(val directory: String) : Action
         data class ToggleMute(val sessionID: String) : Action
@@ -804,6 +851,9 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
         data class ViewReceipt(val sessionID: String) : CancelID
         data object SessionSearch : CancelID
         data object OlderSessions : CancelID
+        data class OtherServerEvents(val serverID: String) : CancelID
+        data class OtherServerRefresh(val serverID: String) : CancelID
+        data class OtherServerAttention(val serverID: String) : CancelID
     }
 
     /** The assembled body (`HomeFeatureComposition.kt`). */
@@ -1344,11 +1394,11 @@ fun HomeFeature.State.pushingSubagent(session: OpenCodeSession, reason: String? 
 }
 
 /** Only the screen on top of the stack plays a request's arrival. */
-private fun HomeFeature.State.markingTopScreen(): HomeFeature.State {
-    val covered = subagentStack.isNotEmpty()
+internal fun HomeFeature.State.markingTopScreen(): HomeFeature.State {
+    val covered = subagentStack.isNotEmpty() || showsInbox
     val top = subagentStack.lastOrNull()?.navigationID
     return updatingDetail { it.copy(isCovered = covered) }
-        .updatingSubagents { it.copy(isCovered = it.navigationID != top) }
+        .updatingSubagents { it.copy(isCovered = showsInbox || it.navigationID != top) }
 }
 
 /**

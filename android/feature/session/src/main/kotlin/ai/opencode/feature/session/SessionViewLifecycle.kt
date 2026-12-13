@@ -56,7 +56,8 @@ internal fun SessionLifecycle(store: StoreOf<State, Action>) {
         // Recreated by a configuration change, the screen comes back before its activity resumes:
         // that's not a leave either, and ON_RESUME follows.
         val resumed = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-        if (resumed || !currentStore.state.isVisible) currentStore.send(Action.VisibilityChanged(resumed))
+        val visible = resumed && !currentStore.state.isTranscriptCovered
+        if (visible || !currentStore.state.isVisible) currentStore.send(Action.VisibilityChanged(visible))
         var catchingUp = true
         val observer = LifecycleEventObserver { _, event ->
             // `addObserver` replays the events up to the current state: the appearance above covers them.
@@ -67,7 +68,7 @@ internal fun SessionLifecycle(store: StoreOf<State, Action>) {
                 else -> return@LifecycleEventObserver
             }
             currentStore.send(Action.SceneActiveChanged(active))
-            currentStore.send(Action.VisibilityChanged(active))
+            if (!active || !currentStore.state.isTranscriptCovered) currentStore.send(Action.VisibilityChanged(active))
             if (event == Lifecycle.Event.ON_STOP) currentStore.send(Action.SceneEnteredBackground)
         }
         lifecycle.addObserver(observer)

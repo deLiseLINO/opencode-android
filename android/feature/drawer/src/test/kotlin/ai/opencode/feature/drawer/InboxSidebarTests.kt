@@ -5,6 +5,8 @@ import ai.opencode.core.dependencies.Clock
 import ai.opencode.core.dependencies.DateClient
 import ai.opencode.core.dependencies.ImmediateClock
 import ai.opencode.core.dependencies.TestClock
+import ai.opencode.core.sharing.ExperimentalFeature
+import ai.opencode.core.sharing.ExperimentalFeatures
 import ai.opencode.core.store.TestStore
 import ai.opencode.core.testing.TestIsolationRule
 import ai.opencode.feature.drawer.HomeFeature.Action
@@ -393,5 +395,199 @@ class InboxSidebarTests {
         assertEquals("5m", InboxSidebarRow.age(now.minusSeconds(300), now))
         assertEquals("3h", InboxSidebarRow.age(now.minusSeconds(3L * 3_600), now))
         assertEquals("2d", InboxSidebarRow.age(now.minusSeconds(2L * 86_400), now))
+    }
+
+    @Test
+    fun inboxHomeSortsSessionsIntoTheDesktopSections() = homeTest { h ->
+        val model = h.state { state() }.let {
+            it.copy(inboxSidebarStatus = it.inboxSidebarStatus.copy(archived = listOf(session("archived", updated = 600, archived = 1_789_440_124_000))))
+        }.inboxHomeSections()
+        assertEquals(
+            listOf(InboxHomeSection.Kind.NeedsAttention, InboxHomeSection.Kind.Working, InboxHomeSection.Kind.Archived, InboxHomeSection.Kind.Recent),
+            model.sections.map { it.kind },
+        )
+        assertEquals(listOf("waiting"), model.section(InboxHomeSection.Kind.NeedsAttention)?.rows?.map { it.id })
+        assertEquals(listOf("working"), model.section(InboxHomeSection.Kind.Working)?.rows?.map { it.id })
+        assertEquals(listOf("archived"), model.section(InboxHomeSection.Kind.Archived)?.rows?.map { it.id })
+        val recent = model.section(InboxHomeSection.Kind.Recent)!!.rows
+        assertEquals(setOf("newest_read", "unread_new", "unread_old", "read_old"), recent.map { it.id }.toSet())
+        assertEquals(InboxHomeRow.Status.Unread, recent.first { it.id == "unread_new" }.status)
+        assertTrue(recent.all { it.projectName == "opencode" })
+    }
+
+    @Test
+    fun inboxHomeRecentLeadsWithPinsAndShowsTenMore() = homeTest { h ->
+        val sessions = (1..14).map { session("s$it", updated = it * 10L).copy(idleMilliseconds = it * 10_000L) }
+        val pins = listOf("s1", "s2").map { "${server.persistenceID}|$it" }
+        val model = h.state { HomeFeature.State(server, snapshot(sessions)).copy(pinnedSessionKeys = pins) }.inboxHomeSections()
+        val recent = model.section(InboxHomeSection.Kind.Recent)!!
+        assertEquals(2, recent.pinnedCount)
+        assertEquals(listOf("s1", "s2", "s14", "s13"), recent.rows.take(4).map { it.id })
+        assertEquals(2, recent.hiddenCount)
+        assertEquals(12, recent.shownRows(expanded = false).size)
+        assertEquals(14, recent.shownRows(expanded = true).size)
+        assertTrue(recent.rows.take(2).all { it.pinned })
+    }
+
+    @Test
+    fun inboxHomeOpensASessionOverTheInboxAndBackReturns() = homeTest { h ->
+        val store = h.store(h.state { state() }.copy(showsInbox = true)) {
+            this[Clock] = ImmediateClock()
+            this[ExperimentalFeatures] = ExperimentalFeatures.enabling(setOf(ExperimentalFeature.inboxHome))
+            this[OpenCodeClient] = OpenCodeClient.testValue.offline().copy(
+                homeAttention = { _, _, _ -> emptySet() },
+                transcript = { _, _, _ -> emptyList() },
+            )
+        }
+        store.exhaustive = false
+        store.send(Action.SessionTapped("read_old"))
+        assertFalse("a cached session opens at once", store.state.showsInbox)
+        assertFalse(store.state.isDrawerOpen)
+        store.send(Action.BackToInboxTapped)
+        assertTrue(store.state.showsInbox)
+        h.skipInFlightEffects()
+    }
+
+    private val otherServer = OpenCodeServer(url = "http://localhost:4097", username = "", password = "")
+
+    private fun otherFeed(attention: Set<String> = emptySet()) = OtherServerFeed(
+        otherServer,
+        snapshot(
+            listOf(
+                session("remote_busy", updated = 700),
+                session("remote_unread", updated = 800, unread = true),
+                session("remote_waiting", updated = 40),
+                session("remote_read", updated = 900),
+                session("newest_read", updated = 1_000),
+            ),
+            active = setOf("remote_child"),
+            projects = listOf(OpenCodeProject(id = "p", name = "laptop-project", directory = "/project")),
+            parents = mapOf("remote_child" to "remote_busy"),
+        ),
+        attention = attention,
+    )
+
+    @Test
+    fun inboxHomeListsOtherServersSessionsWithTheirOwnStatus() = homeTest { h ->
+        val feed = otherFeed(attention = setOf("remote_waiting"))
+        val model = h.state { state() }.copy(otherServerFeeds = mapOf(otherServer.persistenceID to feed)).inboxHomeSections()
+        assertTrue(model.showsServers)
+        val needs = model.section(InboxHomeSection.Kind.NeedsAttention)!!.rows
+        assertEquals(listOf("remote_waiting", "waiting"), needs.map { it.id })
+        assertEquals(otherServer, needs.first().server)
+        val working = model.section(InboxHomeSection.Kind.Working)!!.rows
+        assertEquals("a subagent running keeps its root busy", setOf("working", "remote_busy"), working.map { it.id }.toSet())
+        val recent = model.section(InboxHomeSection.Kind.Recent)!!.rows
+        assertEquals(InboxHomeRow.Status.Unread, recent.first { it.id == "remote_unread" }.status)
+        assertEquals(InboxHomeRow.Status.Read, recent.first { it.id == "remote_read" }.status)
+        assertEquals("laptop-project", recent.first { it.id == "remote_read" }.projectName)
+        val shared = recent.single { it.id == "newest_read" }
+        assertEquals("a session listed here isn't listed again from the other server", null, shared.server)
+    }
+
+    @Test
+    fun inboxHomePinsSessionsOfEveryServerInPinOrder() = homeTest { h ->
+        val pins = listOf("${otherServer.persistenceID}|remote_read", key("read_old"), "${otherServer.persistenceID}|read_old")
+        val model = h.state { state() }
+            .copy(otherServerFeeds = mapOf(otherServer.persistenceID to otherFeed()), pinnedSessionKeys = pins)
+            .inboxHomeSections()
+        val recent = model.section(InboxHomeSection.Kind.Recent)!!
+        assertEquals(2, recent.pinnedCount)
+        assertEquals(listOf("remote_read", "read_old"), recent.rows.take(2).map { it.id })
+        assertEquals(listOf(otherServer, null), recent.rows.take(2).map { it.server })
+        assertTrue(model.section(InboxHomeSection.Kind.Recent)!!.rows.count { it.id == "read_old" } == 1)
+    }
+
+    @Test
+    fun inboxHomeWithOneServerNamesNoServer() = homeTest { h ->
+        assertFalse(h.state { state() }.inboxHomeSections().showsServers)
+    }
+
+    @Test
+    fun otherServersEventUpdatesItsRowAtOnce() = homeTest { h ->
+        h.setShared(ai.opencode.server.ServerSharedKeys.savedServers, listOf(server, otherServer))
+        val feed = otherFeed()
+        val start = h.state { state() }.copy(
+            otherServerFeeds = mapOf(otherServer.persistenceID to feed),
+            otherServerStreams = setOf(otherServer.persistenceID),
+        )
+        val store = h.store(start) {
+            this[Clock] = ImmediateClock()
+            this[ExperimentalFeatures] = ExperimentalFeatures.enabling(setOf(ExperimentalFeature.inboxHome))
+            this[OpenCodeClient] = OpenCodeClient.testValue.copy(
+                homeSnapshot = { feed.snapshot },
+                homeAttention = { _, _, _ -> emptySet() },
+            )
+        }
+        store.exhaustive = false
+        store.send(Action.OtherServerEvent(otherServer, ai.opencode.server.OpenCodeServerEvent.SessionViewChanged("remote_unread", 2_000)))
+        val read = store.state.otherServerFeeds.getValue(otherServer.persistenceID).snapshot.sessions.first { it.id == "remote_unread" }
+        assertEquals(2_000L, read.viewedMilliseconds)
+        store.send(Action.OtherServerEvent(otherServer, ai.opencode.server.OpenCodeServerEvent.ExecutionStarted("remote_read")))
+        val working = store.state.inboxHomeSections().section(InboxHomeSection.Kind.Working)!!.rows.map { it.id }
+        assertTrue("remote_read" in working)
+        store.send(Action.OtherServerEvent(otherServer, ai.opencode.server.OpenCodeServerEvent.SessionDeleted("remote_busy")))
+        assertTrue(store.state.otherServerFeeds.getValue(otherServer.persistenceID).snapshot.sessions.none { it.id == "remote_busy" })
+        h.skipInFlightEffects()
+    }
+
+    @Test
+    fun inboxHomeFollowsEveryOtherSavedServerAndStopsInTheBackground() = homeTest { h ->
+        h.setShared(ai.opencode.server.ServerSharedKeys.savedServers, listOf(server, otherServer))
+        h.setShared(
+            ai.opencode.server.ServerSharedKeys.cachedHomeSnapshots,
+            mapOf(otherServer.persistenceID to ai.opencode.server.CachedHomeSnapshot(otherServer.persistenceID, otherFeed().snapshot)),
+        )
+        fun <R> inboxHomeOn(block: () -> R): R = h.state {
+            val values = ai.opencode.core.dependencies.DependencyValues.current.update {
+                this[ExperimentalFeatures] = ExperimentalFeatures.enabling(setOf(ExperimentalFeature.inboxHome))
+            }
+            ai.opencode.core.dependencies.DependencyValues.withValues(values, block)
+        }
+        val start = h.state { state() }
+        val following = inboxHomeOn { followingOtherServers(start, start, Action.SceneBecameActive) }
+        assertEquals(setOf(otherServer.persistenceID), following.state.otherServerStreams)
+        val seeded = following.state.otherServerFeeds.getValue(otherServer.persistenceID)
+        assertTrue("a cached list shows at once, without its stale run state", seeded.snapshot.activeSessionIDs.isEmpty())
+        val switched = inboxHomeOn {
+            followingOtherServers(following.state, following.state.withServer(otherServer), Action.UnsentDraftsChanged)
+        }
+        assertEquals("the server switched to isn't streamed twice", setOf(server.persistenceID), switched.state.otherServerStreams)
+        val left = h.state { followingOtherServers(following.state, following.state, Action.SceneEnteredBackground) }
+        assertTrue(left.state.otherServerStreams.isEmpty())
+    }
+
+    @Test
+    fun otherServerSelectionActionsWorkWithoutSwitchingServers() = homeTest { h ->
+        h.setShared(ai.opencode.server.ServerSharedKeys.savedServers, listOf(server, otherServer))
+        val archivedCalls = mutableListOf<String>()
+        val deletedCalls = mutableListOf<String>()
+        val feed = otherFeed()
+        val start = h.state { state() }.copy(
+            otherServerFeeds = mapOf(otherServer.persistenceID to feed),
+            otherServerStreams = setOf(otherServer.persistenceID),
+        )
+        val store = h.store(start) {
+            this[Clock] = ImmediateClock()
+            this[ExperimentalFeatures] = ExperimentalFeatures.enabling(setOf(ExperimentalFeature.inboxHome))
+            this[OpenCodeClient] = OpenCodeClient.testValue.copy(
+                archiveSession = { _, id -> archivedCalls += id },
+                deleteSession = { _, id -> deletedCalls += id },
+                viewSession = { _, _, _ -> },
+            )
+        }
+        store.exhaustive = false
+        val remoteKey = "${otherServer.persistenceID}|remote_read"
+        store.send(Action.OtherServerTogglePin(otherServer, "remote_read"))
+        assertTrue(remoteKey in store.state.pinnedSessionKeys)
+        store.send(Action.OtherServerArchive(otherServer, "remote_unread", "remote_unread"))
+        assertTrue(store.state.otherServerFeeds.getValue(otherServer.persistenceID).snapshot.sessions.none { it.id == "remote_unread" })
+        assertTrue(store.state.otherServerFeeds.getValue(otherServer.persistenceID).archived.any { it.id == "remote_unread" })
+        store.send(Action.OtherServerDelete(otherServer, "remote_read", "remote_read"))
+        assertTrue(store.state.otherServerFeeds.getValue(otherServer.persistenceID).snapshot.sessions.none { it.id == "remote_read" })
+        assertFalse(remoteKey in store.state.pinnedSessionKeys)
+        h.skipInFlightEffects()
+        assertEquals(listOf("remote_unread"), archivedCalls)
+        assertEquals(listOf("remote_read"), deletedCalls)
     }
 }

@@ -612,6 +612,7 @@ private fun TranscriptListContent(
             .collect { imageVisibility.setNeedsUpdate() }
     }
 
+    val covered = ai.opencode.core.ui.LocalScreenCovered.current
     val gutter = layoutTuning.contentGutter.dp
     CompositionLocalProvider(
         LocalAgentImageViewport provides imageViewport,
@@ -620,12 +621,10 @@ private fun TranscriptListContent(
         LocalTranscriptTextReveal provides textReveal,
         LocalLinkPreviewStore provides linkPreviews,
         LocalTranscriptReplySelection provides replySelection,
-        // A covering screen isn't composed and a stopped activity's frame clock pauses, so
-        // only the lifecycle below RESUMED is left to gate (iOS `emptyPulsePaused`).
         LocalTranscriptTimelinePaused provides TranscriptTimelineGate.pauses(
             listHidden = !resumed,
             sceneInBackground = false,
-            covered = false,
+            covered = covered,
             drawn = true,
         ),
     ) {
@@ -694,7 +693,7 @@ private fun TranscriptListContent(
                                     isLoading = configuration.isLoading,
                                     showsEmptyState = configuration.showsEmptyState,
                                     loadingSince = builder.emptyLoadingSince,
-                                    pulsePaused = !resumed,
+                                    pulsePaused = !resumed || covered,
                                     modifier = rowModifier.fillParentMaxHeight(),
                                 )
                                 TranscriptItemID.NewDivider -> {

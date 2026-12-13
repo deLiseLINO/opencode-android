@@ -108,7 +108,12 @@ class AllExperimentsTests {
         store.send(HomeSettingsFeature.Action.ExperimentalFeatureChanged(ExperimentalFeature.soundEffects, false))
         store.send(HomeSettingsFeature.Action.AllExperimentsChanged(false))
         store.finish()
-        val before = setOf(ExperimentalFeature.hideModels, ExperimentalFeature.soundEffects, ExperimentalFeature.backgroundCallIntent)
+        val before = setOf(
+            ExperimentalFeature.hideModels,
+            ExperimentalFeature.soundEffects,
+            ExperimentalFeature.backgroundCallIntent,
+            ExperimentalFeature.inboxHome,
+        )
         for (feature in listed) {
             assertEquals("$feature", feature in before, shared.on(feature))
         }
@@ -145,7 +150,7 @@ class AllExperimentsTests {
         val shared = SettingsTestShared()
         shared.read { ExperimentalFeature.adoptNewExperimentsIntoAll() }
         for (feature in ExperimentalFeature.allCases) {
-            assertFalse("$feature", shared.on(feature))
+            assertEquals("$feature", feature.defaultEnabled, shared.on(feature))
             assertFalse("$feature", shared.store.contains(allExperimentsSaved(feature)))
         }
     }

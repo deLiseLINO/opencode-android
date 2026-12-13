@@ -146,19 +146,29 @@ internal class LiveSharedBytes private constructor(private val context: Context)
     private object Keychain {
         private const val ALIAS = "opencode-keychain-v1"
         private const val IV_BYTES = 12
+        @Volatile private var cachedKey: SecretKey? = null
+        private val keyLock = Any()
 
         private fun key(): SecretKey {
-            val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-            (store.getKey(ALIAS, null) as? SecretKey)?.let { return it }
-            val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-            generator.init(
-                KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                    .setKeySize(256)
-                    .build(),
-            )
-            return generator.generateKey()
+            cachedKey?.let { return it }
+            return synchronized(keyLock) {
+                cachedKey?.let { return@synchronized it }
+                val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                val existing = store.getKey(ALIAS, null) as? SecretKey
+                val resolved = existing ?: run {
+                    val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+                    generator.init(
+                        KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                            .setKeySize(256)
+                            .build(),
+                    )
+                    generator.generateKey()
+                }
+                cachedKey = resolved
+                resolved
+            }
         }
 
         fun seal(plain: ByteArray): ByteArray {

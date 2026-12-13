@@ -306,6 +306,201 @@ internal fun archivedSelectionActions(
     )
 }
 
+/**
+ * Inbox Home's multi-host selection actions: handles both this server's sessions and any other
+ * saved server's sessions (identified by `"$serverID|$sessionID"` keys in [selection]).
+ */
+internal fun inboxSelectionActions(
+    store: StoreOf<HomeFeature.State, HomeFeature.Action>,
+    model: ai.opencode.feature.drawer.InboxHomeModel,
+    selection: DrawerSelection,
+): Pair<List<DrawerRowMenuItem>, List<DrawerRowMenuItem>> {
+    val state = store.state
+    val allRows = model.sections.flatMap { it.rows }
+    val selected = allRows.filter { row ->
+        val rowServer = row.server ?: state.server
+        "${rowServer.persistenceID}|${row.id}" in selection.ids
+    }
+    if (selected.isEmpty()) return emptyList<DrawerRowMenuItem>() to emptyList()
+    val onlyArchived = selected.all { it.archived }
+    if (onlyArchived) {
+        val actions = listOf(
+            DrawerRowMenuItem(localized(R.string.drawer_unarchive), SFSymbol.TrayAndArrowDown) {
+                for (row in selected) {
+                    val remote = row.server
+                    if (remote != null) {
+                        store.send(HomeFeature.Action.OtherServerUnarchive(remote, row.id, row.title))
+                    } else {
+                        store.send(HomeFeature.Action.InboxSidebar(InboxSidebarFeature.Action.UnarchiveTapped(row.id, row.title)))
+                    }
+                }
+                selection.clear()
+            },
+            DrawerRowMenuItem(localized(CoreR.string.common_delete), SFSymbol.Trash) {
+                val single = selected.singleOrNull()
+                if (single != null && single.server == null) {
+                    store.send(HomeFeature.Action.InboxSidebar(InboxSidebarFeature.Action.ArchivedRowTapped(single.id)))
+                    store.send(HomeFeature.Action.DeleteSessionTapped(single.id))
+                    selection.clear()
+                } else {
+                    selection.confirmingDelete = true
+                }
+            },
+        )
+        return actions to emptyList()
+    }
+
+    var anyUnread = false
+    var allMuted = true
+    var allPinned = true
+    var allHidden = true
+    for (row in selected) {
+        val rowServer = row.server ?: state.server
+        val key = "${rowServer.persistenceID}|${row.id}"
+        if (row.status == ai.opencode.feature.drawer.InboxHomeRow.Status.Unread ||
+            row.status == ai.opencode.feature.drawer.InboxHomeRow.Status.Failed
+        ) {
+            anyUnread = true
+        }
+        if (key !in state.mutedSessionKeys) allMuted = false
+        if (key !in state.pinnedSessionKeys) allPinned = false
+        if (key !in state.hiddenSessionKeys) allHidden = false
+    }
+
+    val main = listOf(
+        DrawerRowMenuItem(
+            if (anyUnread) localized(R.string.drawer_mark_as_read) else localized(R.string.drawer_mark_as_unread),
+            if (anyUnread) SFSymbol.EnvelopeOpen else SFSymbol.EnvelopeBadge,
+        ) {
+            for (row in selected) {
+                val remote = row.server
+                val rowUnread = row.status == ai.opencode.feature.drawer.InboxHomeRow.Status.Unread ||
+                    row.status == ai.opencode.feature.drawer.InboxHomeRow.Status.Failed
+                if (!anyUnread) {
+                    if (remote != null) store.send(HomeFeature.Action.OtherServerMarkUnread(remote, row.id))
+                    else store.send(HomeFeature.Action.MarkUnread(row.id))
+                } else if (rowUnread) {
+                    if (remote != null) store.send(HomeFeature.Action.OtherServerMarkRead(remote, row.id))
+                    else store.send(HomeFeature.Action.MarkRead(row.id))
+                }
+            }
+            selection.clear()
+        },
+        DrawerRowMenuItem(localized(R.string.drawer_archive), SFSymbol.Archivebox) {
+            for (row in selected) {
+                val remote = row.server
+                if (remote != null) {
+                    store.send(HomeFeature.Action.OtherServerArchive(remote, row.id, row.title))
+                } else {
+                    store.send(HomeFeature.Action.InboxSidebar(InboxSidebarFeature.Action.ArchiveTapped(row.id, row.title)))
+                }
+            }
+            selection.clear()
+        },
+        DrawerRowMenuItem(localized(CoreR.string.common_delete), SFSymbol.Trash) {
+            val single = selected.singleOrNull()
+            if (single != null && single.server == null) {
+                store.send(HomeFeature.Action.DeleteSessionTapped(single.id))
+                selection.clear()
+            } else {
+                selection.confirmingDelete = true
+            }
+        },
+    )
+
+    val overflow = mutableListOf<DrawerRowMenuItem>()
+    overflow.add(
+        DrawerRowMenuItem(if (allMuted) localized(R.string.drawer_unmute) else localized(R.string.drawer_mute), if (allMuted) SFSymbol.Bell else SFSymbol.BellSlash) {
+            for (row in selected) {
+                val remote = row.server
+                val key = "${(remote ?: state.server).persistenceID}|${row.id}"
+                if ((key in state.mutedSessionKeys) == allMuted) {
+                    if (remote != null) store.send(HomeFeature.Action.OtherServerToggleMute(remote, row.id))
+                    else store.send(HomeFeature.Action.ToggleMute(row.id))
+                }
+            }
+            selection.clear()
+        },
+    )
+    overflow.add(
+        DrawerRowMenuItem(if (allPinned) localized(R.string.drawer_unpin) else localized(R.string.drawer_pin), if (allPinned) SFSymbol.PinSlash else SFSymbol.Pin) {
+            for (row in selected) {
+                val remote = row.server
+                val key = "${(remote ?: state.server).persistenceID}|${row.id}"
+                if ((key in state.pinnedSessionKeys) == allPinned) {
+                    if (remote != null) store.send(HomeFeature.Action.OtherServerTogglePin(remote, row.id))
+                    else store.send(HomeFeature.Action.TogglePin(row.id))
+                }
+            }
+            selection.clear()
+        },
+    )
+    overflow.add(
+        DrawerRowMenuItem(if (allHidden) localized(R.string.drawer_unhide) else localized(R.string.drawer_hide), if (allHidden) SFSymbol.Eye else SFSymbol.EyeSlash) {
+            for (row in selected) {
+                val remote = row.server
+                val key = "${(remote ?: state.server).persistenceID}|${row.id}"
+                if ((key in state.hiddenSessionKeys) == allHidden) {
+                    if (remote != null) store.send(HomeFeature.Action.OtherServerToggleHidden(remote, row.id))
+                    else store.send(HomeFeature.Action.ToggleHidden(row.id))
+                }
+            }
+            selection.clear()
+        },
+    )
+    val windows = dependency(WindowsClient)
+    val single = selected.singleOrNull()
+    if (single != null && windows.isAvailable()) {
+        overflow.add(
+            DrawerRowMenuItem(localized(R.string.drawer_open_in_new_window), SFSymbol.MacwindowBadgePlus) {
+                windows.open(SessionWindowTarget(serverID = (single.server ?: state.server).persistenceID, sessionID = single.id))
+                selection.clear()
+            },
+        )
+    }
+    return main to overflow
+}
+
+/** Delete confirmation for Inbox Home's multi-host selection (supports both local and remote rows). */
+@Composable
+internal fun DeleteInboxSelectionConfirmation(
+    store: StoreOf<HomeFeature.State, HomeFeature.Action>,
+    model: ai.opencode.feature.drawer.InboxHomeModel,
+    selection: DrawerSelection,
+) {
+    if (!selection.confirmingDelete) return
+    val server = store.state.server
+    val selected = model.sections.flatMap { it.rows }.filter { row ->
+        "${(row.server ?: server).persistenceID}|${row.id}" in selection.ids
+    }
+    val count = selected.size.coerceAtLeast(selection.ids.size)
+    OpenCodeAlertDialog(
+        onDismissRequest = { selection.confirmingDelete = false },
+        title = { Text(pluralStringResource(R.plurals.drawer_delete_sessions_title, count, count)) },
+        text = { Text(stringResource(R.string.drawer_delete_sessions_message)) },
+        confirmButton = {
+            TextButton(onClick = {
+                for (row in selected) {
+                    val remote = row.server
+                    if (remote != null) {
+                        store.send(HomeFeature.Action.OtherServerDelete(remote, row.id, row.title))
+                    } else {
+                        if (row.archived) store.send(HomeFeature.Action.InboxSidebar(InboxSidebarFeature.Action.ArchivedRowTapped(row.id)))
+                        store.send(HomeFeature.Action.DeleteSessionTapped(row.id))
+                        store.send(HomeFeature.Action.DeleteSessionConfirmed)
+                    }
+                }
+                selection.clear()
+            }) {
+                Text(stringResource(CoreR.string.common_delete), color = OpenCodeTheme.colors.destructive)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { selection.confirmingDelete = false }) { Text(stringResource(CoreR.string.common_cancel)) }
+        },
+    )
+}
+
 /** Deleting several sessions asks once, in the single delete's words (`HomeDeleteConfirmation`). */
 @Composable
 internal fun DeleteSelectionConfirmation(store: StoreOf<HomeFeature.State, HomeFeature.Action>, selection: DrawerSelection) {

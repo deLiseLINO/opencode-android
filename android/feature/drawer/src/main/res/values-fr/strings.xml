@@ -190,4 +190,12 @@
     <string name="drawer_appearance_preview_change_scroll">Maintenir la position de défilement à l’arrivée du texte.</string>
     <string name="drawer_appearance_preview_change_tools">Rendre la **progression des outils** facile à parcourir.</string>
     <string name="drawer_notifications_change_error">Impossible de modifier les notifications. Réessayez.</string>
+    <string name="drawer_inbox_home_drafts">Drafts</string>
+    <string name="drawer_inbox_home_needs_attention">Needs Attention</string>
+    <string name="drawer_inbox_home_recent">Recent</string>
+    <string name="drawer_inbox_home_show_more">Show More</string>
+    <string name="drawer_inbox_home_show_less">Show Less</string>
+    <string name="drawer_inbox_home_expanded">Expanded</string>
+    <string name="drawer_inbox_home_collapsed">Collapsed</string>
+    <string name="drawer_inbox_home_empty">Sessions you work on will appear here</string>
 </resources>

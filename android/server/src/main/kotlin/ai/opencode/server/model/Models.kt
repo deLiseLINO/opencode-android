@@ -229,8 +229,12 @@ data class OpenCodeSession(
     val projectID: String,
     val directory: String,
     @Serializable(with = InstantSerializer::class) val updatedAt: Instant,
+    /** When the current (or last) run started (`time.busy`); used for the Working elapsed timer. */
+    val busyMilliseconds: Long? = null,
     val idleMilliseconds: Long? = null,
     val viewedMilliseconds: Long? = null,
+    /** Server-reported outcome of the last run (`"failed"`, …). */
+    val outcome: String? = null,
     val model: OpenCodeModelRef? = null,
     val parentID: String? = null,
     val agent: String? = null,

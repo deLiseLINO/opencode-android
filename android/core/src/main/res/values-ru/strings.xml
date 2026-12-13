@@ -70,4 +70,5 @@
     <string name="core_this_device_name_tablet">планшет</string>
     <string name="core_this_device_casual_name_phone">телефон</string>
     <string name="core_this_device_casual_name_tablet">планшет</string>
+    <string name="core_experiment_inbox_home_title">Инбокс на весь экран</string>
 </resources>

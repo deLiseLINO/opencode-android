@@ -22,6 +22,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -37,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.drawWithCache
 import kotlin.math.ceil
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.asImageBitmap
@@ -47,6 +49,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -121,27 +124,36 @@ fun DrawerListActivityRing(isSpinning: Boolean, opaqueTail: Boolean, modifier: M
             withFrameNanos { rotation.floatValue = 360f * AmbientClock.sweep(AmbientClock.mediaTime(), fraction = 0.5).toFloat() }
         }
     }
-    Canvas(modifier.clearAndSetSemantics {}) {
-        val inset = 0.9.dp.toPx()
-        val brush = Brush.sweepGradient(
-            0f to tail,
-            0.72f to color,
-            0.78f to color,
-            0.9f to tail,
-            center = center,
-        )
-        rotate(degrees = if (spins) rotation.floatValue else 0f) {
-            drawArc(
-                brush = brush,
-                startAngle = 0f,
-                sweepAngle = 360f * 0.72f,
-                useCenter = false,
-                topLeft = Offset(inset, inset),
-                size = Size(size.width - inset * 2, size.height - inset * 2),
-                style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round),
-            )
-        }
-    }
+    Spacer(
+        modifier
+            .clearAndSetSemantics {}
+            .drawWithCache {
+                val inset = 0.9.dp.toPx()
+                val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
+                val arcTopLeft = Offset(inset, inset)
+                val stroke = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
+                val brush = Brush.sweepGradient(
+                    0f to tail,
+                    0.72f to color,
+                    0.78f to color,
+                    0.9f to tail,
+                    center = Offset(size.width / 2f, size.height / 2f),
+                )
+                onDrawBehind {
+                    rotate(degrees = if (spins) rotation.floatValue else 0f) {
+                        drawArc(
+                            brush = brush,
+                            startAngle = 0f,
+                            sweepAngle = 360f * 0.72f,
+                            useCenter = false,
+                            topLeft = arcTopLeft,
+                            size = arcSize,
+                            style = stroke,
+                        )
+                    }
+                }
+            },
+    )
 }
 
 /** Metrics of the project tile. */
@@ -246,10 +258,15 @@ fun DrawerListProjectTile(
             if (shown != null) {
                 val background = when (shown.backing) {
                     ProjectIcon.Backing.FullBleed -> palette.background
+                    ProjectIcon.Backing.PaddedTheme -> OpenCodeTheme.colors.canvas
                     ProjectIcon.Backing.PaddedDark -> ProjectAvatarPalette.hex(0x161618)
                     ProjectIcon.Backing.PaddedLight -> if (dark) ProjectAvatarPalette.hex(0xf2f2f7) else ProjectAvatarPalette.hex(0xe5e5ea)
                 }
-                val inset = if (shown.backing == ProjectIcon.Backing.FullBleed) 0.dp else (side.value * 0.15f).roundToInt().dp
+                val inset = when (shown.backing) {
+                    ProjectIcon.Backing.FullBleed -> 0.dp
+                    ProjectIcon.Backing.PaddedTheme -> side * 0.05f
+                    else -> (side.value * 0.15f).roundToInt().dp
+                }
                 Box(Modifier.fillMaxSize().background(background)) {
                     Image(
                         bitmap = shown.image,

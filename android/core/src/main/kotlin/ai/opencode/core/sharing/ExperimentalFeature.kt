@@ -38,6 +38,8 @@ enum class ExperimentalFeature(
      * which stay a choice of their own, and for switches outside the pane.
      */
     joinsAll: Boolean = true,
+    /** Whether this switch starts on for a fresh install (can still be turned off in Settings). */
+    val defaultEnabled: Boolean = false,
 ) {
     // Composer
     hideModels("hide-models", R.string.core_experiment_hide_models_title, ExperimentalGroup.composer, "eye.slash"),
@@ -62,6 +64,10 @@ enum class ExperimentalFeature(
 
     // Drawer
     inboxSidebar("inbox-sidebar", R.string.core_experiment_inbox_sidebar_title, ExperimentalGroup.drawer, "tray"),
+    inboxHome(
+        "inbox-home", R.string.core_experiment_inbox_home_title, ExperimentalGroup.drawer, "tray.full",
+        defaultEnabled = true,
+    ),
     sessionList("session-list", R.string.core_experiment_session_list_title, ExperimentalGroup.drawer, "list.bullet"),
     sessionLiveActivity(
         "session-live-activity", R.string.core_experiment_session_live_activity_title, ExperimentalGroup.drawer, "platter.filled.top.iphone",
@@ -149,9 +155,9 @@ enum class ExperimentalFeature(
     }
 }
 
-/** One experimental feature's switch: `experimental-<rawValue>`, off by default. */
+/** One experimental feature's switch: `experimental-<rawValue>`, defaulting to [ExperimentalFeature.defaultEnabled]. */
 fun experimental(feature: ExperimentalFeature): SharedKey<Boolean> =
-    SharedKey.appStorage("experimental-${feature.rawValue}", false)
+    SharedKey.appStorage("experimental-${feature.rawValue}", feature.defaultEnabled)
 
 /** The experimental switches as reducers read them, overridable in tests. */
 class ExperimentalFeatures(val isEnabled: (ExperimentalFeature) -> Boolean) {

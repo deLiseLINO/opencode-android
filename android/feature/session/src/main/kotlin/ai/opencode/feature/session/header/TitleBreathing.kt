@@ -214,7 +214,8 @@ fun Modifier.titleBreathing(active: Boolean): Modifier = composed {
     val reduceMotion = rememberReduceMotion()
     val motion = remember { TitleBreathMotion() }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val resumed = lifecycle.isAtLeast(Lifecycle.State.RESUMED)
+    val covered = ai.opencode.core.ui.LocalScreenCovered.current
+    val resumed = lifecycle.isAtLeast(Lifecycle.State.RESUMED) && !covered
     LaunchedEffect(active, reduceMotion) { motion.retarget(active, reduceMotion) }
     LaunchedEffect(motion.breath, motion.isMoving, resumed) {
         if (!motion.isMoving) {

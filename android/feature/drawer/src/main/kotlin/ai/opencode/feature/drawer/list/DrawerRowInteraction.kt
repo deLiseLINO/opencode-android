@@ -6,6 +6,8 @@ import ai.opencode.core.haptics.HapticsClient
 import ai.opencode.core.ui.SFSymbol
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +20,7 @@ import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
+import kotlinx.coroutines.coroutineScope
 
 /*
  * A drawer row's touches. A tap opens the session; a finger resting on the row for
@@ -42,6 +45,7 @@ data class DrawerRowMenuItem(
 )
 
 /** What a row's touches do, as closures: the row never holds a store. */
+@Stable
 class DrawerRowInteraction(
     val sessionID: String,
     /** Session rows lift by a long-press drag; other rows are only chosen. */
@@ -96,8 +100,10 @@ fun Modifier.drawerRowInteraction(
     hold: DrawerRowHoldState,
     list: () -> LayoutCoordinates?,
     row: () -> LayoutCoordinates?,
+    interactionSource: MutableInteractionSource? = null,
 ): Modifier = composed {
     val current by rememberUpdatedState(interaction)
+    val currentSource by rememberUpdatedState(interactionSource)
     val haptics = androidx.compose.runtime.remember { dependency(HapticsClient) }
     pointerInput(hold) {
         fun toList(position: Offset): Offset {
@@ -110,93 +116,117 @@ fun Modifier.drawerRowInteraction(
             }
             return Offset(inList.x / density, inList.y / density)
         }
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false)
-            val pointer = down.id
-            val slop = viewConfiguration.touchSlop
+        coroutineScope {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                val pointer = down.id
+                val slop = viewConfiguration.touchSlop
 
-            // Waits up to [timeoutMillis] for the finger to lift (a tap), or for a drag someone
-            // else (the list, the drawer) takes; otherwise the finger rested.
-            suspend fun AwaitPointerEventScope.awaitTouch(timeoutMillis: Long): DrawerRowTouch {
-                var outcome = DrawerRowTouch.Rested
-                withTimeoutOrNull(timeoutMillis) {
+                // Waits up to [timeoutMillis] for the finger to lift (a tap), or for a drag someone
+                // else (the list, the drawer) takes; otherwise the finger rested.
+                suspend fun AwaitPointerEventScope.awaitTouch(timeoutMillis: Long): DrawerRowTouch {
+                    var outcome = DrawerRowTouch.Rested
+                    withTimeoutOrNull(timeoutMillis) {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == pointer }
+                            if (change == null || change.isConsumed) {
+                                outcome = DrawerRowTouch.Taken
+                                break
+                            }
+                            if (!change.pressed) {
+                                change.consume()
+                                outcome = DrawerRowTouch.Tapped
+                                break
+                            }
+                            if ((change.position - down.position).getDistance() > slop) {
+                                outcome = DrawerRowTouch.Taken
+                                break
+                            }
+                        }
+                    }
+                    return outcome
+                }
+
+                // A finger landing on a moving list stops it, and isn't choosing a row: no press.
+                val landedOnMovingList = current.isListMoving()
+                val source = currentSource
+                val press = if (source != null && !landedOnMovingList) {
+                    PressInteraction.Press(down.position).also { p -> source.tryEmit(p) }
+                } else {
+                    null
+                }
+                var pressEnded = false
+                fun endPress(released: Boolean) {
+                    if (press == null || source == null || pressEnded) return
+                    pressEnded = true
+                    source.tryEmit(if (released) PressInteraction.Release(press) else PressInteraction.Cancel(press))
+                }
+                try {
+                    var touch = awaitTouch(DRAWER_ROW_PRESS_DELAY_MS)
+                    val pressDue = touch == DrawerRowTouch.Tapped || touch == DrawerRowTouch.Rested
+                    if (pressDue && !landedOnMovingList && !current.isListMoving()) current.pressed()
+                    if (touch == DrawerRowTouch.Taken) endPress(released = false)
+
+                    // Before the hold: a tap, or a drag someone else takes.
+                    val holdDelay = viewConfiguration.longPressTimeoutMillis - DRAWER_ROW_PRESS_DELAY_MS
+                    if (touch == DrawerRowTouch.Rested && holdDelay > 0) {
+                        touch = awaitTouch(holdDelay)
+                    }
+                    if (touch == DrawerRowTouch.Tapped) {
+                        endPress(released = true)
+                        current.select()
+                        return@awaitEachGesture
+                    }
+                    if (touch == DrawerRowTouch.Taken || !current.holdable) {
+                        endPress(released = false)
+                        return@awaitEachGesture
+                    }
+
+                    // The hold: the row chosen.
+                    endPress(released = false)
+                    haptics.play(Haptic.tap)
+                    val held = current.held
+                    held()
+                    var start: Offset? = null
+                    var dragging = false
+                    var last: PointerInputChange? = null
                     while (true) {
                         val event = awaitPointerEvent()
                         val change = event.changes.firstOrNull { it.id == pointer }
-                        if (change == null || change.isConsumed) {
-                            outcome = DrawerRowTouch.Taken
-                            break
+                        if (change == null) {
+                            if (dragging) {
+                                hold.isDragActive = false
+                                current.endDrag(last?.let { toList(it.position) } ?: Offset.Zero, true)
+                            }
+                            return@awaitEachGesture
                         }
-                        if (!change.pressed) {
+                        last = change
+                        if (dragging) {
                             change.consume()
-                            outcome = DrawerRowTouch.Tapped
-                            break
+                            if (!change.pressed) {
+                                hold.isDragActive = false
+                                current.endDrag(toList(change.position), false)
+                                return@awaitEachGesture
+                            }
+                            current.moveDrag(toList(change.position), change.uptimeMillis)
+                            continue
                         }
-                        if ((change.position - down.position).getDistance() > slop) {
-                            outcome = DrawerRowTouch.Taken
-                            break
+                        // The hold owns the finger now: neither the list nor the drawer takes it.
+                        change.consume()
+                        if (!change.pressed) return@awaitEachGesture
+                        val origin = start ?: change.position.also { start = it }
+                        val begin = current.beginDrag
+                        if (current.reorderable && begin != null && (change.position - origin).getDistance() > slop) {
+                            held()
+                            hold.isDragActive = true
+                            dragging = true
+                            current.lifted(current.sessionID)
+                            begin(toList(change.position))
                         }
                     }
-                }
-                return outcome
-            }
-
-            // A finger landing on a moving list stops it, and isn't choosing a row: no press.
-            val landedOnMovingList = current.isListMoving()
-            var touch = awaitTouch(DRAWER_ROW_PRESS_DELAY_MS)
-            val pressDue = touch == DrawerRowTouch.Tapped || touch == DrawerRowTouch.Rested
-            if (pressDue && !landedOnMovingList && !current.isListMoving()) current.pressed()
-
-            // Before the hold: a tap, or a drag someone else takes.
-            val holdDelay = viewConfiguration.longPressTimeoutMillis - DRAWER_ROW_PRESS_DELAY_MS
-            if (touch == DrawerRowTouch.Rested && holdDelay > 0) {
-                touch = awaitTouch(holdDelay)
-            }
-            if (touch == DrawerRowTouch.Tapped) {
-                current.select()
-                return@awaitEachGesture
-            }
-            if (touch == DrawerRowTouch.Taken || !current.holdable) return@awaitEachGesture
-
-            // The hold: the row chosen.
-            haptics.play(Haptic.tap)
-            val held = current.held
-            held()
-            var start: Offset? = null
-            var dragging = false
-            var last: PointerInputChange? = null
-            while (true) {
-                val event = awaitPointerEvent()
-                val change = event.changes.firstOrNull { it.id == pointer }
-                if (change == null) {
-                    if (dragging) {
-                        hold.isDragActive = false
-                        current.endDrag(last?.let { toList(it.position) } ?: Offset.Zero, true)
-                    }
-                    return@awaitEachGesture
-                }
-                last = change
-                if (dragging) {
-                    change.consume()
-                    if (!change.pressed) {
-                        hold.isDragActive = false
-                        current.endDrag(toList(change.position), false)
-                        return@awaitEachGesture
-                    }
-                    current.moveDrag(toList(change.position), change.uptimeMillis)
-                    continue
-                }
-                // The hold owns the finger now: neither the list nor the drawer takes it.
-                change.consume()
-                if (!change.pressed) return@awaitEachGesture
-                val origin = start ?: change.position.also { start = it }
-                val begin = current.beginDrag
-                if (current.reorderable && begin != null && (change.position - origin).getDistance() > slop) {
-                    held()
-                    hold.isDragActive = true
-                    dragging = true
-                    current.lifted(current.sessionID)
-                    begin(toList(change.position))
+                } finally {
+                    endPress(released = false)
                 }
             }
         }

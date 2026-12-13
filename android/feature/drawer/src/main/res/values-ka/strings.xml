@@ -180,4 +180,12 @@
     <string name="drawer_appearance_preview_change_scroll">ტექსტის გამოჩენისას გადახვევის პოზიციას შევინარჩუნებდი.</string>
     <string name="drawer_appearance_preview_change_tools">**ხელსაწყოს პროგრესს** თვალსაჩინოს გავხდიდი.</string>
     <string name="drawer_notifications_change_error">შეტყობინებების შეცვლა ვერ მოხერხდა. ხელახლა სცადეთ.</string>
+    <string name="drawer_inbox_home_drafts">Drafts</string>
+    <string name="drawer_inbox_home_needs_attention">Needs Attention</string>
+    <string name="drawer_inbox_home_recent">Recent</string>
+    <string name="drawer_inbox_home_show_more">Show More</string>
+    <string name="drawer_inbox_home_show_less">Show Less</string>
+    <string name="drawer_inbox_home_expanded">Expanded</string>
+    <string name="drawer_inbox_home_collapsed">Collapsed</string>
+    <string name="drawer_inbox_home_empty">Sessions you work on will appear here</string>
 </resources>

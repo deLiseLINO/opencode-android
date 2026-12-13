@@ -28,6 +28,7 @@ import ai.opencode.feature.drawer.HomeConnectionFeature
 import ai.opencode.feature.drawer.HomeFeature
 import ai.opencode.feature.drawer.HomeSnapshotDate
 import ai.opencode.feature.drawer.InboxSidebarFeature
+import ai.opencode.feature.drawer.OtherServerFeed
 import ai.opencode.feature.drawer.keepingSettings
 import ai.opencode.feature.drawer.persistingSnapshot
 import ai.opencode.feature.media.BrowserFeature
@@ -311,11 +312,16 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
             }
         }
 
-        internal fun withHome(server: OpenCodeServer, snapshot: OpenCodeHomeSnapshot?): State = copy(
+        internal fun withHome(
+            server: OpenCodeServer,
+            snapshot: OpenCodeHomeSnapshot?,
+            openingSessionID: String? = null,
+        ): State = copy(
             home = HomeFeature.State(
                 server = server,
                 snapshot = snapshot ?: OpenCodeHomeSnapshot(projects = emptyList(), sessions = emptyList(), activeSessionIDs = emptySet()),
                 loaded = snapshot != null,
+                openingSessionID = openingSessionID,
             ),
         )
 
@@ -778,7 +784,20 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
         is HomeFeature.DelegateAction.ServerSwitchTapped -> switchServer(action.server, state)
         is HomeFeature.DelegateAction.SessionOnServerTapped -> {
             val pending = NotificationDestination(serverKey = action.server.persistenceID, sessionID = action.sessionID)
-            switchServer(action.server, state.copy(pendingNotification = pending), preservingPending = true)
+            val feed = state.home?.otherServerFeeds?.get(action.server.persistenceID)
+            val listedInFeed = feed != null && (
+                feed.snapshot.sessions.any { it.id == action.sessionID } ||
+                    feed.archived.any { it.id == action.sessionID }
+                )
+            val canOpenLive = feed != null && feed.isLive &&
+                listedInFeed &&
+                dependency(ExperimentalFeatures)(ExperimentalFeature.inboxHome) &&
+                state.keepsHome(switchingTo = action.server)
+            if (canOpenLive) {
+                openSessionOnLiveOtherServer(action.server, feed, action.sessionID, state)
+            } else {
+                switchServer(action.server, state.copy(pendingNotification = pending), preservingPending = true)
+            }
         }
         is HomeFeature.DelegateAction.ServerRenamed -> Reduced(renameServer(action.server, action.name, state))
         is HomeFeature.DelegateAction.EditServerRequested -> Reduced(editServer(action.server, state))
@@ -891,6 +910,92 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
             )
         }
         return Reduced(next, openInHome(action, action.destination))
+    }
+
+    /**
+     * Inbox Home: switches directly to another saved server whose feed is live and already lists
+     * [sessionID], skipping the switch-flow health + snapshot round-trip. Carries every server's
+     * feed across so the inbox stays populated while the new Home's own stream connects.
+     */
+    private fun openSessionOnLiveOtherServer(
+        server: OpenCodeServer,
+        feed: OtherServerFeed,
+        sessionID: String,
+        state: State,
+    ): Reduced<State, Action> {
+        val previous = state.home ?: return Reduced(state)
+        val link = dependency(ServerLinkClient)
+        val resolved = link.resolve(server)
+        val saved = resolved.keepingAddressOrder(server)
+        saved.remember()
+        val reachability = previous.serverReachability.filterKeys { it != server.persistenceID }
+        val preservedFeeds = carriedOtherServerFeeds(previous, server)
+        val known = state.cachedHomeSnapshots.value[server.persistenceID]?.snapshot?.sessions.orEmpty()
+        var sessions = feed.snapshot.sessions.keepingFirstPrompts(known)
+        if (sessions.none { it.id == sessionID }) {
+            feed.archived.firstOrNull { it.id == sessionID }?.let { sessions = listOf(it) + sessions }
+        }
+        val snapshot = feed.snapshot.copy(sessions = sessions)
+        var next = state.load(saved).withHome(resolved, snapshot, openingSessionID = sessionID)
+        next = next.copy(
+            home = next.home?.copy(
+                attentionSessionIDs = feed.attention,
+                serverReachability = reachability,
+                otherServerFeeds = preservedFeeds,
+                inboxSidebarStatus = next.home.inboxSidebarStatus.copy(archived = feed.archived),
+            ),
+            isEditingServer = false,
+            editingSavedServer = null,
+            connection = State.Connection.Connected,
+            connectionAttempt = null,
+            manualEntryDraft = null,
+            returnServer = null,
+            pendingNotification = null,
+        )
+        AppLog.app.info { "inbox home opened other server's session sessions=${snapshot.sessions.size}" }
+        val delivered = deliverPendingShares(next)
+        next = delivered.state
+        val shares = delivered.effect
+        var system: Effect<Action> = Effect.none()
+        val pendingAction = next.pendingSystemAction
+        if (pendingAction != null && pendingAction.serverKey == SessionDirectory.serverKey(server.persistenceID)) {
+            val reduced = routeSystemAction(pendingAction, next)
+            next = reduced.state
+            system = reduced.effect
+        }
+        val cancels = Effect.cancel(listOf(CancelID.Health, CancelID.Home, CancelID.SwitchTimeout))
+        val opened = next.closingHomeCovers()
+        return Reduced(opened, Effect.merge(cancels, shares, system, openSession(opened, sessionID)))
+    }
+
+    /** Keeps other servers' live feeds across a switch, adding the server we just left. */
+    private fun carriedOtherServerFeeds(
+        previous: HomeFeature.State,
+        nextServer: OpenCodeServer,
+    ): Map<String, OtherServerFeed> {
+        if (!dependency(ExperimentalFeatures)(ExperimentalFeature.inboxHome)) return emptyMap()
+        val feeds = LinkedHashMap<String, OtherServerFeed>()
+        for ((id, feed) in previous.otherServerFeeds) {
+            if (id != nextServer.persistenceID) feeds[id] = feed
+        }
+        val leftID = previous.server.persistenceID
+        if (leftID != nextServer.persistenceID && previous.snapshotLoaded) {
+            val leftSnapshot = OpenCodeHomeSnapshot(
+                projects = previous.projects,
+                sessions = previous.sessions,
+                activeSessionIDs = previous.activeSessionIDs,
+                activeSessionParents = previous.activeSessionParents.takeIf { it.isNotEmpty() },
+                nextCursor = previous.sessionPages.older.next,
+            )
+            feeds[leftID] = OtherServerFeed(
+                server = previous.server,
+                snapshot = leftSnapshot,
+                attention = previous.attentionSessionIDs,
+                archived = previous.inboxSidebarStatus.archived,
+                isLive = previous.isConnected,
+            )
+        }
+        return feeds
     }
 
     private fun loadNotificationSession(destination: NotificationDestination, server: OpenCodeServer): Effect<Action> {
@@ -1091,6 +1196,7 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
         val keepsSettings = previous?.isSettingsShown == true && previous.switchingTo?.persistenceID == server.persistenceID
         val pairing = next.connectionAttempt?.pairing
         val reachability = previous?.serverReachability?.filterKeys { it != server.persistenceID }.orEmpty()
+        val preservedFeeds = previous?.let { carriedOtherServerFeeds(it, server) }.orEmpty()
         // Server copies don't carry the first prompt an unnamed session is shown by; keep what this
         // server's cached list knew, or reconnecting would name them "Untitled session" again.
         val known = state.cachedHomeSnapshots.value[server.persistenceID]?.snapshot?.sessions.orEmpty()
@@ -1098,7 +1204,13 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
         next = next.copy(
             home = next.home
                 ?.let { if (keepsSettings) it.keepingSettings(previous) else it }
-                ?.let { it.copy(serverReachability = reachability, inboxSidebarStatus = it.inboxSidebarStatus.copy(archived = action.archived)) }
+                ?.let {
+                    it.copy(
+                        serverReachability = reachability,
+                        inboxSidebarStatus = it.inboxSidebarStatus.copy(archived = action.archived),
+                        otherServerFeeds = preservedFeeds,
+                    )
+                }
                 ?.persistingSnapshot(dependency(HomeSnapshotDate).now()),
         )
         next = next.copy(
@@ -1124,6 +1236,11 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
         val landing = landPairing(pairing, server, asked, handshake = next.resonance.landing == ResonanceFeature.Landing.None)
         val destination = next.pendingNotification
         if (destination != null && destination.serverKey == server.persistenceID) {
+            val home = next.home
+            if (home != null && home.sessions.any { it.id == destination.sessionID }) {
+                val opened = next.copy(pendingNotification = null).closingHomeCovers()
+                return Reduced(opened, Effect.merge(forgotten, shares, system, landing, openSession(opened, destination.sessionID)))
+            }
             return Reduced(next, Effect.merge(forgotten, shares, system, landing, loadNotificationSession(destination, server)))
         }
         return Reduced(next, Effect.merge(forgotten, shares, system, landing))

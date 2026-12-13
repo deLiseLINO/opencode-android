@@ -89,10 +89,10 @@ fun HomeFeature.State.restoringTranscriptCache(): HomeFeature.State {
 
 /**
  * Whether each screen's transcript is covered: everything but the top screen, and that one under
- * its browser or Settings.
+ * its browser, Settings or Inbox Home.
  */
 private fun HomeFeature.State.coversTranscript(detail: SessionFeature.State, onTop: Boolean): Boolean =
-    !onTop || isSettingsShown || detail.browser.isOpen
+    !onTop || isSettingsShown || detail.browser.isOpen || showsInbox
 
 val HomeFeature.State.transcriptCoverIsStale: Boolean
     get() {

@@ -290,7 +290,7 @@ fun ModelVisibilityProviderView(store: SettingsStore, providerID: String) {
     val providerTitle = provider?.title ?: ModelProviderGroup.title(providerID)
     val providerShown = providerID !in visibility.hiddenProviderIDs
     var filter by rememberSaveable { mutableStateOf("") }
-    val list = provider?.let { ModelSearch.rank(it.models, filter) }.orEmpty()
+    val list = remember(provider?.models, filter) { provider?.let { ModelSearch.rank(it.models, filter) }.orEmpty() }
 
     SettingsPageScaffold(title = providerTitle, store = store) {
         item(key = "search") {

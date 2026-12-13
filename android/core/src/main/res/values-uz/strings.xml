@@ -68,4 +68,5 @@
     <string name="core_this_device_name_tablet">planshet</string>
     <string name="core_this_device_casual_name_phone">telefon</string>
     <string name="core_this_device_casual_name_tablet">planshet</string>
+    <string name="core_experiment_inbox_home_title">Inbox Home</string>
 </resources>

@@ -74,6 +74,24 @@ class ProjectIconRenderTests {
     }
 
     @Test
+    fun preservesTransparentShieldTipsButTrimsRoundedTileGutters() {
+        val shield = requireNotNull(ProjectIcon.fromDataURL(
+            """data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+                <path fill="#3388ee" d="M48 5 L84 17 Q85 72 48 91 Q11 72 12 17 Z"/>
+            </svg>""",
+        ))
+        assertEquals(0, Color.alpha(shield.bitmap.getPixel(48, 0)))
+        assertEquals(0, Color.alpha(shield.bitmap.getPixel(48, 95)))
+        assertEquals(ProjectIcon.Backing.PaddedTheme, shield.backing)
+
+        val tile = requireNotNull(ProjectIcon.decode(png(96, 96) { canvas ->
+            canvas.drawRoundRect(9f, 9f, 87f, 87f, 18f, 18f, Paint().apply { color = Color.BLUE })
+        }))
+        assertEquals(ProjectIcon.Backing.FullBleed, tile.backing)
+        assertEquals(Color.BLUE, tile.bitmap.getPixel(48, 0))
+    }
+
+    @Test
     fun rasterizesSVGAndClassifiesFullBleedAndTransparentGlyphs() {
         // 1. Full-bleed OpenCode SVG -> fullBleed.
         val openCodeSVG = """

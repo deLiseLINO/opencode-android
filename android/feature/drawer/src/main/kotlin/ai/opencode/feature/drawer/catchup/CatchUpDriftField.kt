@@ -91,16 +91,22 @@ private const val FRAME_SLACK_SECONDS = 0.002
 @Composable
 internal fun rememberTouchExplorationEnabled(): Boolean {
     val context = LocalContext.current
-    val manager = remember(context) { context.getSystemService(AccessibilityManager::class.java) }
-    var enabled by remember(manager) { mutableStateOf(manager?.isTouchExplorationEnabled == true) }
-    DisposableEffect(manager) {
-        if (manager == null) return@DisposableEffect onDispose {}
-        val listener = AccessibilityManager.TouchExplorationStateChangeListener { enabled = it }
-        enabled = manager.isTouchExplorationEnabled
-        manager.addTouchExplorationStateChangeListener(listener)
-        onDispose { manager.removeTouchExplorationStateChangeListener(listener) }
+    return remember(context) { TouchExplorationSetting.state(context) }.value
+}
+
+private object TouchExplorationSetting {
+    private var manager: AccessibilityManager? = null
+    private var state: androidx.compose.runtime.MutableState<Boolean>? = null
+
+    fun state(context: android.content.Context): androidx.compose.runtime.State<Boolean> {
+        val current = context.applicationContext.getSystemService(AccessibilityManager::class.java)
+        state?.let { if (manager === current) return it }
+        val fresh = mutableStateOf(current?.isTouchExplorationEnabled == true)
+        current?.addTouchExplorationStateChangeListener { fresh.value = it }
+        manager = current
+        state = fresh
+        return fresh
     }
-    return enabled
 }
 /** Owns the shader and its uniforms. */
 internal class CatchUpDriftRenderer {

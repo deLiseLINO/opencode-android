@@ -675,6 +675,7 @@ val HomeFeature.State.openSessionIDs: Set<String>
 
 val HomeFeature.State.viewing: Viewing
     get() {
+        if (showsInbox) return Viewing()
         val detail = sessionDetail ?: return Viewing()
         if (!detail.isVisible) return Viewing()
         return Viewing(detail.session?.id, detail.familyRootID)

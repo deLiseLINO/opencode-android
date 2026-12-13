@@ -63,11 +63,21 @@ object DirectionalPan {
     }
 
     /** [dx] is toward the trailing side (mirror it in RTL); distances in one unit with [decisionDistance]. */
-    fun decision(origin: TouchOrigin, presented: Boolean, dx: Float, dy: Float, decisionDistance: Float): Decision {
+    fun decision(
+        origin: TouchOrigin,
+        presented: Boolean,
+        dx: Float,
+        dy: Float,
+        decisionDistance: Float,
+        allowTimeReveal: Boolean = true,
+    ): Decision {
         if (dx * dx + dy * dy < decisionDistance * decisionDistance) return Decision.Wait
         if (abs(dx) <= abs(dy)) return Decision.Fail
         if (dx <= 0) return if (presented) Decision.Begin else Decision.Fail
-        if (presented && origin == TouchOrigin.DrawerList) return Decision.Reveal
+        if (presented) {
+            if (!allowTimeReveal) return Decision.Fail
+            if (origin == TouchOrigin.DrawerList) return Decision.Reveal
+        }
         if (!presented && origin == TouchOrigin.Content(horizontalScrollerOwnsRightwardDrag = true)) return Decision.Fail
         return Decision.Begin
     }
@@ -183,6 +193,7 @@ fun Modifier.drawerDirectionalPan(
     isDrawerPresented: () -> Boolean,
     isContentPushed: () -> Boolean = { false },
     enabled: () -> Boolean = { true },
+    allowTimeReveal: Boolean = true,
     onTouchDown: () -> Unit = {},
     onPan: (DrawerPanEvent) -> Unit,
 ): Modifier = composed {
@@ -190,7 +201,7 @@ fun Modifier.drawerDirectionalPan(
     val layoutDirection = LocalLayoutDirection.current
     Modifier
         .onGloballyPositioned { panCoordinates[0] = it }
-        .pointerInput(regions, layoutDirection) {
+        .pointerInput(regions, layoutDirection, allowTimeReveal) {
             val decisionDistance = BackSwipeRules.decisionDistance.toPx()
             val edgeWidth = BackSwipeRules.edgeWidth.toPx()
             val rtl = layoutDirection == LayoutDirection.Rtl
@@ -264,7 +275,7 @@ fun Modifier.drawerDirectionalPan(
                         onPan(DrawerPanEvent.Changed(revealing, finger, finger - chosenAt))
                         continue
                     }
-                    val decision = DirectionalPan.decision(touchOrigin, presented, dx, delta.y, decisionDistance)
+                    val decision = DirectionalPan.decision(touchOrigin, presented, dx, delta.y, decisionDistance, allowTimeReveal)
                     when (decision) {
                         DirectionalPan.Decision.Wait -> {
                             // Children see this move next; one that consumes it before the pan chose

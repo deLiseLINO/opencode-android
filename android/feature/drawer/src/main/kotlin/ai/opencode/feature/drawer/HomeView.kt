@@ -25,6 +25,7 @@ import ai.opencode.feature.drawer.container.SidebarMetrics
 import ai.opencode.feature.drawer.container.clearAndMergeSemantics
 import ai.opencode.feature.drawer.container.rememberSessionDrawerController
 import ai.opencode.feature.drawer.list.LocalDrawerSelection
+import ai.opencode.feature.drawer.list.rememberInboxHomeOn
 import ai.opencode.feature.drawer.motion.DrawerButton
 import ai.opencode.feature.drawer.motion.rememberDrawerKeyboardHold
 import ai.opencode.feature.drawer.motion.rememberDrawerShortcutMotion
@@ -121,6 +122,7 @@ fun HomeView(
     val hasDetail by store.observe { it.sessionDetail != null }
 
     val settingsShown by store.observe { it.settings != null }
+    val inboxHome = rememberInboxHomeOn()
     val settingsAtRoot by store.observe { it.settings?.path?.isEmpty() ?: true }
     BoxWithConstraints(modifier.fillMaxSize()) {
         // A large window lists the sessions in a sidebar beside the session and floats
@@ -140,7 +142,8 @@ fun HomeView(
             ai.opencode.feature.composer.OpenCodeSheetHost {
                 Box(Modifier.fillMaxSize()) {
                     SideEffect { view.usesSidebar = usesSidebar }
-                    if (hasDetail) HomeLayout(store, view, usesSidebar, drawerWidth, reducedMotion)
+                    if (inboxHome) HomeInbox(store, view, usesSidebar, drawerWidth, reducedMotion, hasDetail)
+                    else if (hasDetail) HomeLayout(store, view, usesSidebar, drawerWidth, reducedMotion)
                     HomeSidebarEffects(store, view, usesSidebar)
                 }
             }
@@ -155,14 +158,18 @@ fun HomeView(
     TraceUploadsHost(store.rememberScope({ it.traces }, HomeFeature.Action::Traces))
 }
 
-/** The container with the session, the drawer, and Catch Up. */
+/**
+ * The container with the session, the drawer, and Catch Up. With [onInboxBack] (Inbox Home) there
+ * is no drawer: the session's Back returns to the inbox.
+ */
 @Composable
-private fun HomeLayout(
+internal fun HomeLayout(
     store: StoreOf<HomeFeature.State, HomeFeature.Action>,
     view: HomeViewState,
     usesSidebar: Boolean,
     drawerWidth: Dp,
     reducedMotion: Boolean,
+    onInboxBack: (() -> Unit)? = null,
 ) {
     val controller = rememberSessionDrawerController(view.isSessionDrawerPresented)
     val haptics = remember { dependency(HapticsClient) }
@@ -193,7 +200,7 @@ private fun HomeLayout(
         // The card's picture first: it fades over the session coming back.
         controller.captureCardThen {
             if (store.state.catchUp == null) return@captureCardThen
-            if (!store.state.showsDrawerLabel) {
+            if (!store.state.showsDrawerLabel || onInboxBack != null) {
                 store.send(action)
                 return@captureCardThen
             }
@@ -219,12 +226,12 @@ private fun HomeLayout(
 
     SessionDrawerContainer(
         controller = controller,
-        isPresented = if (usesSidebar) false else view.isSessionDrawerPresented,
+        isPresented = if (usesSidebar || onInboxBack != null) false else view.isSessionDrawerPresented,
         onPresentationChanged = { presented ->
             if (!usesSidebar && view.isSessionDrawerPresented != presented) view.isSessionDrawerPresented = presented
         },
         width = drawerWidth,
-        sidebarShown = if (usesSidebar) isSidebarShown else null,
+        sidebarShown = if (onInboxBack != null) false else if (usesSidebar) isSidebarShown else null,
         reducedMotion = reducedMotion,
         catchUp = stage,
         catchUpProxy = catchUpProxy,
@@ -245,7 +252,7 @@ private fun HomeLayout(
         isSheetPresented = settingsShown || sheetPresented,
         content = {
             ai.opencode.feature.composer.OpenCodeSheetPane(ComposerTunables.horizontalMargin.dp, Modifier.fillMaxSize()) {
-                HomeSessionStack(store, view, usesSidebar, onCatchUpOpen = {
+                HomeSessionStack(store, view, usesSidebar, onRootBack = onInboxBack, onCatchUpOpen = {
                     controller.captureCardThen {
                         if (store.state.catchUp != null) store.send(HomeFeature.Action.catchUpOpenTapped)
                     }
@@ -255,7 +262,7 @@ private fun HomeLayout(
         // The drawer's panel; Home hosts the delete confirmation. The drawer's selection reaches
         // the rows' checks, which wave out from the held row.
         drawer = {
-            CompositionLocalProvider(LocalDrawerSelection provides view.selection) {
+            if (onInboxBack == null) CompositionLocalProvider(LocalDrawerSelection provides view.selection) {
                 HomeDrawer(store, view, Modifier.fillMaxSize(), hostsDeleteConfirmation = false)
             }
         },
@@ -374,6 +381,7 @@ private fun HomeSessionStack(
     view: HomeViewState,
     usesSidebar: Boolean,
     onCatchUpOpen: () -> Unit,
+    onRootBack: (() -> Unit)? = null,
 ) {
     val root = rememberRootStore(store)
     val call = rememberHomeCall(store)
@@ -411,8 +419,9 @@ private fun HomeSessionStack(
         root = {
             SessionView(
                 root,
-                navigationIcon = { HomeDrawerButton(store, view, usesSidebar) },
+                navigationIcon = { if (onRootBack == null) HomeDrawerButton(store, view, usesSidebar) },
                 listContext = listContext,
+                onBack = if (catchingUp) null else onRootBack,
                 onCatchUpOpen = if (catchingUp) onCatchUpOpen else null,
                 onConnectionAction = { action -> store.send(serverConnectionAction(action, store.state.server)) },
             )

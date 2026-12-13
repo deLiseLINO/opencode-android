@@ -1,18 +1,7 @@
 name: Bug report
-description: Report something that is broken in the Android or iOS app
+description: Report a problem in this Android fork
 labels: ["bug"]
 body:
-  - type: dropdown
-    id: platform
-    attributes:
-      label: Platform
-      options:
-        - Android
-        - iOS
-        - Both
-    validations:
-      required: true
-
   - type: textarea
     id: description
     attributes:
@@ -33,7 +22,7 @@ body:
     id: device
     attributes:
       label: Device and OS version
-      placeholder: e.g., Pixel 9 on Android 16, iPhone 16 on iOS 26.1
+      placeholder: e.g., Pixel 9 on Android 16
     validations:
       required: false
 

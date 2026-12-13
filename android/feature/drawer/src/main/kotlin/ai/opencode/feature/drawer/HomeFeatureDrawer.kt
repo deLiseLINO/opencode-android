@@ -12,7 +12,6 @@ import ai.opencode.core.haptics.Haptic
 import ai.opencode.core.haptics.HapticsClient
 import ai.opencode.core.log.AppLog
 import ai.opencode.core.sharing.ExperimentalFeature
-import ai.opencode.core.sharing.shared
 import ai.opencode.core.store.Effect
 import ai.opencode.core.store.Reduced
 import ai.opencode.core.store.cancellable
@@ -31,11 +30,8 @@ import ai.opencode.feature.system.SystemAction
 import ai.opencode.feature.system.notifications.SessionNotificationsClient
 import ai.opencode.feature.system.share.ShareInboxClient
 import ai.opencode.server.OpenCodeClient
-import ai.opencode.server.CachedHomeSnapshot
 import ai.opencode.server.OpenCodeClientError
-import ai.opencode.server.ServerSharedKeys
 import ai.opencode.server.model.OpenCodeSession
-import ai.opencode.server.model.keepingFirstPrompts
 import ai.opencode.server.model.OpenCodeTranscriptItem
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
@@ -164,13 +160,7 @@ internal fun HomeFeature.reduceDrawer(state: State, action: Action): HomeReduced
         }
 
         is Action.OtherServerSnapshotLoaded -> {
-            val id = action.server.persistenceID
-            val saved = shared(ServerSharedKeys.savedServers).value.any { it.persistenceID == id }
-            if (!saved || id == state.server.persistenceID) return Reduced(state)
-            val snapshots = shared(ServerSharedKeys.cachedHomeSnapshots)
-            val known = snapshots.value[id]?.snapshot?.sessions.orEmpty()
-            val snapshot = action.snapshot.copy(sessions = action.snapshot.sessions.keepingFirstPrompts(known))
-            snapshots.update { it + (id to CachedHomeSnapshot(serverID = id, snapshot = snapshot, capturedAt = dependency(HomeSnapshotDate).now())) }
+            cachingOtherServerSnapshot(state, action.server, action.snapshot)
             return Reduced(state)
         }
 

@@ -83,7 +83,18 @@
     <!-- Inbox Sidebar -->
     <string name="drawer_inbox_needs_input">Needs your input</string>
     <string name="drawer_inbox_working">Working</string>
+    <string name="drawer_inbox_failed">Failed</string>
     <string name="drawer_inbox_unread">Unread</string>
+
+    <!-- Inbox Home sections -->
+    <string name="drawer_inbox_home_drafts">Drafts</string>
+    <string name="drawer_inbox_home_needs_attention">Needs Attention</string>
+    <string name="drawer_inbox_home_recent">Recent</string>
+    <string name="drawer_inbox_home_show_more">Show More</string>
+    <string name="drawer_inbox_home_show_less">Show Less</string>
+    <string name="drawer_inbox_home_expanded">Expanded</string>
+    <string name="drawer_inbox_home_collapsed">Collapsed</string>
+    <string name="drawer_inbox_home_empty">Sessions you work on will appear here</string>
 
     <!-- Drawer button -->
     <string name="drawer_button_open_sessions_description">Open sessions</string>

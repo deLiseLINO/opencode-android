@@ -286,7 +286,7 @@ private suspend fun SessionFeature.readPendingRequests(
 /** Sends the read receipt for an idle watermark the visible screen has just shown from an accepted authoritative read. */
 internal fun SessionFeature.acknowledgeViewed(observed: OpenCodeSession, state: SessionFeature.State): Effect<Action> {
     val idle = observed.idleMilliseconds
-    if (!state.isVisible || !state.readsOnView || idle == null ||
+    if (!state.isVisible || state.isTranscriptCovered || !state.readsOnView || idle == null ||
         idle <= (observed.viewedMilliseconds ?: -1) || idle <= (state.viewedIdle[observed.id] ?: -1)
     ) {
         return Effect.none()

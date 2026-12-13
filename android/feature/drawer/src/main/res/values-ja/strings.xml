@@ -170,4 +170,12 @@
     <string name="drawer_appearance_preview_change_scroll">テキストが届いてもスクロール位置を維持する。</string>
     <string name="drawer_appearance_preview_change_tools">**ツールの進行状況**を見やすくする。</string>
     <string name="drawer_notifications_change_error">通知設定を変更できませんでした。もう一度試してください。</string>
+    <string name="drawer_inbox_home_drafts">Drafts</string>
+    <string name="drawer_inbox_home_needs_attention">Needs Attention</string>
+    <string name="drawer_inbox_home_recent">Recent</string>
+    <string name="drawer_inbox_home_show_more">Show More</string>
+    <string name="drawer_inbox_home_show_less">Show Less</string>
+    <string name="drawer_inbox_home_expanded">Expanded</string>
+    <string name="drawer_inbox_home_collapsed">Collapsed</string>
+    <string name="drawer_inbox_home_empty">Sessions you work on will appear here</string>
 </resources>

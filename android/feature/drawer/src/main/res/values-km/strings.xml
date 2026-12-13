@@ -170,4 +170,12 @@
     <string name="drawer_appearance_preview_change_scroll">រក្សាទីតាំងរំកិលពេលអត្ថបទចូលមក។</string>
     <string name="drawer_appearance_preview_change_tools">ធ្វើឱ្យ**ដំណើរការឧបករណ៍**ងាយមើល។</string>
     <string name="drawer_notifications_change_error">មិនអាចផ្លាស់ប្តូរការជូនដំណឹងបានទេ។ សូមព្យាយាមម្តងទៀត។</string>
+    <string name="drawer_inbox_home_drafts">Drafts</string>
+    <string name="drawer_inbox_home_needs_attention">Needs Attention</string>
+    <string name="drawer_inbox_home_recent">Recent</string>
+    <string name="drawer_inbox_home_show_more">Show More</string>
+    <string name="drawer_inbox_home_show_less">Show Less</string>
+    <string name="drawer_inbox_home_expanded">Expanded</string>
+    <string name="drawer_inbox_home_collapsed">Collapsed</string>
+    <string name="drawer_inbox_home_empty">Sessions you work on will appear here</string>
 </resources>

@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 
 internal fun HomeFeature.core(state: State, action: Action): Reduced<State, Action> {
     val reduced = coreRoute(state, action)
-    var s = reduced.state.absorbingSharedDrafts()
+    var s = reduced.state.absorbingSharedDrafts().followingInboxHome(state, action)
     val persists = when (action) {
         is Action.SnapshotRefreshed, is Action.DeleteSessionConfirmed, is Action.DeleteSessionResponse,
         Action.TranscriptCacheFlushRequested -> true
@@ -49,13 +49,16 @@ internal fun HomeFeature.core(state: State, action: Action): Reduced<State, Acti
         else -> false
     }
     if (persists) s = s.persistingSnapshot(dependency(HomeSnapshotDate).now())
+    val following = followingOtherServers(state, s, action)
+    s = following.state
+    val effect = Effect.merge(reduced.effect, following.effect)
     val readsOtherServers = action == Action.Task || action == Action.SceneBecameActive ||
         action is Action.SessionDrawerArrived && action.isOpen
     val stale = if (readsOtherServers) otherServersToRead(s) else emptyList()
-    if (stale.isEmpty()) return Reduced(s, reduced.effect)
+    if (stale.isEmpty()) return Reduced(s, effect)
     val now = dependency(HomeSnapshotDate).now()
     s = s.copy(otherServerReads = s.otherServerReads + stale.map { it.persistenceID to now })
-    return Reduced(s, Effect.merge(reduced.effect, readingOtherServers(stale)))
+    return Reduced(s, Effect.merge(effect, readingOtherServers(stale)))
 }
 
 /** Session List Options: the other saved servers the list shows whose sessions weren't just read or asked for. */
@@ -130,6 +133,21 @@ private fun HomeFeature.coreRoute(state: State, action: Action): Reduced<State, 
     -> reduceConnection(state, action)
 
     is Action.ServerEvent -> reduceServerEvent(state, action.event)
+
+    is Action.OtherServerFeedLoaded,
+    is Action.OtherServerAttentionLoaded,
+    is Action.OtherServerEvent,
+    is Action.OtherServerStreamEnded,
+    is Action.OtherServerMarkRead,
+    is Action.OtherServerMarkUnread,
+    is Action.OtherServerTogglePin,
+    is Action.OtherServerToggleMute,
+    is Action.OtherServerToggleHidden,
+    is Action.OtherServerArchive,
+    is Action.OtherServerUnarchive,
+    is Action.OtherServerDelete,
+    is Action.OtherServerActionFailed,
+    -> reduceOtherServers(state, action)
 
     is Action.SessionPages -> reduceSessionPages(state, action.action)
 
@@ -270,5 +288,10 @@ private fun HomeFeature.coreRoute(state: State, action: Action): Reduced<State, 
     }
 
     is Action.SessionActivitySettled -> Reduced(state.notingSessionActivitySettled(action.sessionID, action.items))
+
+    Action.BackToInboxTapped,
+    Action.InboxSwipedClosed,
+    is Action.InboxHomeSectionToggled,
+    -> reduceInboxHome(state, action)
 
 }

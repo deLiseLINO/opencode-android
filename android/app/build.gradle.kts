@@ -43,6 +43,14 @@ android {
             isDebuggable = false
             isProfileable = true
         }
+        create("fastDebug") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".debug"
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
+            isProfileable = true
+        }
     }
     buildFeatures {
         buildConfig = true

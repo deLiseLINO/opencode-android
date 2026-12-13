@@ -67,4 +67,5 @@
     <string name="core_this_device_name_tablet">ཊེབ་ལེཊ</string>
     <string name="core_this_device_casual_name_phone">འགྲུལ་འཕྲིན</string>
     <string name="core_this_device_casual_name_tablet">ཊེབ་ལེཊ</string>
+    <string name="core_experiment_inbox_home_title">Inbox Home</string>
 </resources>

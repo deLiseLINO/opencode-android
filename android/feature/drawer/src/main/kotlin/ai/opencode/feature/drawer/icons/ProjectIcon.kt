@@ -167,7 +167,7 @@ data class ProjectIconRequest(val server: OpenCodeServer, val projectID: String,
      */
     val cacheKey: String by lazy {
         // The decoder version keeps old renders from surviving on disk.
-        val raw = "svg-v2|${server.persistenceID}|$resolvedURLString"
+        val raw = "svg-v3|${server.persistenceID}|$resolvedURLString"
         val digest = MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8))
         "${server.persistenceID}|" + digest.take(16).joinToString("") { "%02x".format(it) }
     }
@@ -244,7 +244,8 @@ class ProjectIcon private constructor(
         /** Opaque or full-bleed icon (or pre-cropped squircle): fills the tile edge-to-edge. */
         FullBleed("fullBleed"),
 
-        /** Transparent glyph with light or medium strokes: padded on a dark neutral surface. */
+        PaddedTheme("paddedTheme"),
+
         PaddedDark("paddedDark"),
 
         /** Transparent glyph with dark strokes: padded on a light neutral surface. */
@@ -425,26 +426,22 @@ class ProjectIcon private constructor(
             val transparentFraction = transparentCount.toDouble() / totalPixels
             val centerOpaqueFraction = if (centerTotal > 0) centerOpaque.toDouble() / centerTotal else 0.0
 
-            // A pre-masked squircle app icon (such as a macOS 1024 px icon with a ~9 % transparent
-            // outer gutter) has a solid opaque center and a symmetric outer margin. Cropping to its
-            // inner bounds lets it fill the rounded tile cleanly without a double-border gap.
-            if (transparentFraction > 0.04 && centerOpaqueFraction >= 0.92) {
-                val boxW = maxX - minX + 1
-                val boxH = maxY - minY + 1
-                val insetX = max(minX, w - 1 - maxX)
-                val insetY = max(minY, h - 1 - maxY)
-                val cornerClear = max(insetX, insetY) + max(1, (min(boxW, boxH) * 0.03).toInt())
-                if (cornerClear * 2 < min(w, h)) {
-                    val crop = Rect(cornerClear, cornerClear, w - cornerClear, h - cornerClear)
-                    renderSquare(square, side, crop)?.let { return it to Backing.FullBleed }
-                }
-                return square to Backing.FullBleed
+            val boundsArea = (maxX - minX + 1) * (maxY - minY + 1)
+            val isTile = centerOpaqueFraction >= 0.90 && visibleCount >= boundsArea * 0.90
+            val gutter = minOf(minX, minY, w - 1 - maxX, h - 1 - maxY)
+            if (isTile && gutter >= max(2, (side * 0.03).toInt())) {
+                val inset = gutter + 1
+                val crop = Rect(inset, inset, w - inset, h - inset)
+                renderSquare(square, side, crop)?.let { return it to Backing.FullBleed }
             }
 
-            // Transparent glyph or logo mark: pad on a contrasting neutral backing.
-            if (transparentFraction >= 0.18 && centerOpaqueFraction < 0.90 && visibleCount > 0) {
+            if (!isTile && transparentFraction >= 0.18 && visibleCount > 0) {
                 val meanLuminance = luminanceSum / visibleCount
-                val backing = if (meanLuminance < 0.25) Backing.PaddedLight else Backing.PaddedDark
+                val backing = when {
+                    meanLuminance < 0.4 -> Backing.PaddedLight
+                    meanLuminance > 0.65 -> Backing.PaddedDark
+                    else -> Backing.PaddedTheme
+                }
                 return square to backing
             }
 

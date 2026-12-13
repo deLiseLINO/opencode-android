@@ -585,7 +585,7 @@ private fun Modifier.sidebarLeading(controller: SessionDrawerController): Modifi
  * `scaleX/Y`, `translationX/Y` and frame-mask changes neither emit `SemanticsProperties.Shape`
  * invalidations nor re-fire descendant `onGloballyPositioned` observers inside hosted screens.
  */
-private fun Modifier.containerPoseLayer(block: GraphicsLayer.(size: Size, density: Float) -> Unit): Modifier =
+internal fun Modifier.containerPoseLayer(block: GraphicsLayer.(size: Size, density: Float) -> Unit): Modifier =
     this then ContainerPoseLayerElement(block)
 
 private data class ContainerPoseLayerElement(

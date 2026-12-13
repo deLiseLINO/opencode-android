@@ -215,6 +215,7 @@ internal data class SessionPayload(
     val agent: String? = null,
     val cost: Double? = null,
     val revert: RevertPayload? = null,
+    val outcome: String? = null,
 )
 
 @Serializable
@@ -280,6 +281,7 @@ internal data class ModelInfoPayload(
 @Serializable
 internal data class TimePayload(
     val updated: Double,
+    val busy: Long? = null,
     val idle: Long? = null,
     val viewed: Long? = null,
     /** Set (epoch milliseconds) while the session is archived. */

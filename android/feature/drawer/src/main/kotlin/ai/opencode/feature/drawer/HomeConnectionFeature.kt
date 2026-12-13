@@ -410,9 +410,9 @@ class HomeConnectionFeature : Reducer<HomeConnectionFeature.State, HomeConnectio
         return Effect.run<Action> { send ->
             val schedule = RetrySchedule(RetryPolicy.stream, clock, networkPath.retryEnvironment)
             val overflowSchedule = RetrySchedule(RetryPolicy.streamOverflow, clock, networkPath.retryEnvironment)
-            // Every fresh start races the addresses: the one that answered last may be on a
-            // network the phone just left. An overflow reconnects to the same address.
-            var races = server.candidateURLs.size > 1
+            // Every fresh start races the addresses unless the link already verified a live route
+            // on the current network; an overflow reconnects to the same address.
+            var races = server.candidateURLs.size > 1 && !link.knowsLiveRoute(server)
             var target = link.resolve(server)
             // Read only after an overflow, so a clean stream never reads the clock.
             var overflowReconnectedAt: Duration? = null

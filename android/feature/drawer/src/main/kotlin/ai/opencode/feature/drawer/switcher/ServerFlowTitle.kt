@@ -290,7 +290,8 @@ fun ServerFlowUnderline(reducedMotion: Boolean, modifier: Modifier = Modifier) {
     val colors = OpenCodeTheme.colors
     val track = colors.tertiaryText.copy(alpha = colors.tertiaryText.alpha * 0.5f)
     val ink = colors.secondaryText
-    AmbientTimeline(isActive = true, reduceMotion = reducedMotion) { sample ->
+    val hidden = ai.opencode.feature.drawer.list.LocalDrawerHidden.current.value
+    AmbientTimeline(isActive = !hidden, reduceMotion = reducedMotion) { sample ->
         val phase = FastOutSlowInEasing.transform(sample.sweep.toFloat())
         Canvas(
             modifier

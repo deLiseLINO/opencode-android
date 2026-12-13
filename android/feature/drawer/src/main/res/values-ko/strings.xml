@@ -170,4 +170,12 @@
     <string name="drawer_appearance_preview_change_scroll">텍스트가 들어와도 스크롤 위치를 고정해요.</string>
     <string name="drawer_appearance_preview_change_tools">**도구 진행 상황**을 한눈에 보기 쉽게 만들어요.</string>
     <string name="drawer_notifications_change_error">알림 설정을 변경할 수 없어요. 다시 시도해 주세요.</string>
+    <string name="drawer_inbox_home_drafts">Drafts</string>
+    <string name="drawer_inbox_home_needs_attention">Needs Attention</string>
+    <string name="drawer_inbox_home_recent">Recent</string>
+    <string name="drawer_inbox_home_show_more">Show More</string>
+    <string name="drawer_inbox_home_show_less">Show Less</string>
+    <string name="drawer_inbox_home_expanded">Expanded</string>
+    <string name="drawer_inbox_home_collapsed">Collapsed</string>
+    <string name="drawer_inbox_home_empty">Sessions you work on will appear here</string>
 </resources>

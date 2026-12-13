@@ -60,7 +60,6 @@ class DirectionalPanGestureRecognizerTests {
 
     @Test
     fun decisionTable() {
-        val decide = DirectionalPan::decision
         data class Row(val origin: DirectionalPan.TouchOrigin, val presented: Boolean, val dx: Float, val dy: Float, val expected: DirectionalPan.Decision)
         val rows = listOf(
             // Rows have no swipe actions: a leftward drag on one closes the drawer.
@@ -77,8 +76,22 @@ class DirectionalPanGestureRecognizerTests {
             Row(DirectionalPan.TouchOrigin.Content(horizontalScrollerOwnsRightwardDrag = false), false, 3f, 2f, DirectionalPan.Decision.Wait),
         )
         for (row in rows) {
-            assertEquals(row.toString(), row.expected, decide(row.origin, row.presented, row.dx, row.dy, BackSwipeRules.decisionDistance.value))
+            assertEquals(row.toString(), row.expected, DirectionalPan.decision(row.origin, row.presented, row.dx, row.dy, BackSwipeRules.decisionDistance.value))
         }
+        // Full-screen Inbox Home passes allowTimeReveal = false: rightward drags on the open
+        // inbox fail before claiming pointer events, while leftward drags return to the session.
+        assertEquals(
+            DirectionalPan.Decision.Fail,
+            DirectionalPan.decision(DirectionalPan.TouchOrigin.DrawerList, true, 20f, 1f, BackSwipeRules.decisionDistance.value, allowTimeReveal = false),
+        )
+        assertEquals(
+            DirectionalPan.Decision.Fail,
+            DirectionalPan.decision(DirectionalPan.TouchOrigin.DrawerChrome, true, 20f, 1f, BackSwipeRules.decisionDistance.value, allowTimeReveal = false),
+        )
+        assertEquals(
+            DirectionalPan.Decision.Begin,
+            DirectionalPan.decision(DirectionalPan.TouchOrigin.DrawerChrome, true, -20f, 1f, BackSwipeRules.decisionDistance.value, allowTimeReveal = false),
+        )
     }
 }
 

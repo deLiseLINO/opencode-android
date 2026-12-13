@@ -334,7 +334,41 @@ object SessionTranscriptView {
         private var structuralInputs: StructuralInputs? = null
         private var structuralEntries: List<TranscriptEntry> = emptyList()
         private var structuralGeneration = 0
-        private var stampInputs: StampInputs? = null
+        private var stampItemIDs: List<String> = emptyList()
+        private var stampSentNow: Boolean? = null
+        private var stampClockValue: Long = Long.MIN_VALUE
+        private var stampLocaleKey: String = ""
+
+        private fun matchesStampInputs(
+            allItems: List<OpenCodeTranscriptItem>,
+            sentNow: Boolean?,
+            clock: Long,
+            zoneID: String,
+            localeTag: String,
+            hour24: Boolean?,
+        ): Boolean {
+            val localeKey = "$zoneID|$localeTag|$hour24"
+            if (clock != stampClockValue || localeKey != stampLocaleKey || sentNow != stampSentNow) return false
+            if (allItems.size != stampItemIDs.size) return false
+            for (i in allItems.indices) {
+                if (allItems[i].id != stampItemIDs[i]) return false
+            }
+            return true
+        }
+
+        private fun recordStampInputs(
+            allItems: List<OpenCodeTranscriptItem>,
+            sentNow: Boolean?,
+            clock: Long,
+            zoneID: String,
+            localeTag: String,
+            hour24: Boolean?,
+        ) {
+            stampItemIDs = allItems.map { it.id }
+            stampSentNow = sentNow
+            stampClockValue = clock
+            stampLocaleKey = "$zoneID|$localeTag|$hour24"
+        }
         private var stamps: Map<String, String> = emptyMap()
         private var finalInputs: FinalInputs? = null
         private var entries: List<TranscriptEntry> = emptyList()
@@ -392,19 +426,14 @@ object SessionTranscriptView {
         ): Pair<List<TranscriptEntry>, NewMessagesPlacement?> {
             val clock = stampClock(allItems, now)
             val prevStructural = structuralInputs
-            val prevStamp = stampInputs
             val prevFinal = finalInputs
             // While a reply streams, only its last text changes: replace that entry in place.
             if (showsWorking && !failedFinale &&
-                prevStructural != null && prevStamp != null && prevFinal != null &&
+                prevStructural != null && stampItemIDs.isNotEmpty() && prevFinal != null &&
                 prevStructural.showsWorking == showsWorking &&
                 prevStructural.failedFinale == failedFinale &&
                 prevStructural.models == models &&
-                prevStamp.sentNow == sentNow &&
-                prevStamp.clock == clock &&
-                prevStamp.zoneID == zone.id &&
-                prevStamp.localeID == locale.toLanguageTag() &&
-                prevStamp.hour24 == hour24 &&
+                matchesStampInputs(allItems, sentNow, clock, zone.id, locale.toLanguageTag(), hour24) &&
                 prevFinal.newMessages == mark &&
                 visibleItems.isNotEmpty() &&
                 visibleItems.size == prevStructural.visibleItems.size &&
@@ -432,7 +461,6 @@ object SessionTranscriptView {
                         structuralInputs = prevStructural.copy(visibleItems = visibleItems, allItems = allItems)
                         structuralEntries = structuralEntries.dropLast(1) + updatedEntry
                         structuralGeneration += 1
-                        stampInputs = prevStamp.copy(allItems = allItems)
                         finalInputs = prevFinal.copy(structuralGeneration = structuralGeneration)
                         entries = entries.dropLast(1) + updatedEntry
                     }
@@ -453,9 +481,8 @@ object SessionTranscriptView {
                 )
                 structuralGeneration += 1
             }
-            val stampKey = StampInputs(allItems, sentNow, clock, zone.id, locale.toLanguageTag(), hour24)
-            if (stampKey != stampInputs) {
-                stampInputs = stampKey
+            if (!matchesStampInputs(allItems, sentNow, clock, zone.id, locale.toLanguageTag(), hour24)) {
+                recordStampInputs(allItems, sentNow, clock, zone.id, locale.toLanguageTag(), hour24)
                 // Times read from every loaded message, so the window's first one is dated
                 // against the messages before it. A new session's sends count as sent now until
                 // their replies carry a time.
@@ -739,7 +766,7 @@ object SessionTranscriptView {
         // The line ends in the reply's copy button when the turn has reply text. A failed run's
         // line fades instead: its error line arrives in its place, with the copy button below it.
         val failed = finale.kind == WorkingRun.Finale.Kind.failed || live == WorkingRun.Outcome.failed
-        val replyEnds = !failed && TranscriptEntry.build(visibleItems, isRunning = false).lastOrNull() is TranscriptEntry.ReplyEnd
+        val replyEnds = !failed && visibleItems.lastOrNull() is OpenCodeTranscriptItem.AssistantMarkdown
         return WorkingActivity(
             phase = if (failed) WorkingActivity.Phase.failed else WorkingActivity.Phase.done,
             key = key,

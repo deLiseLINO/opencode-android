@@ -91,6 +91,7 @@
     <!-- Inbox Sidebar -->
     <string name="drawer_inbox_needs_input">Нужен ваш ответ</string>
     <string name="drawer_inbox_working">Работает</string>
+    <string name="drawer_inbox_failed">Ошибка</string>
     <string name="drawer_inbox_unread">Непрочитанные</string>
 
     <!-- Drawer button -->
@@ -200,4 +201,12 @@
     <string name="drawer_appearance_preview_change_scroll">Сохранять позицию прокрутки при появлении текста.</string>
     <string name="drawer_appearance_preview_change_tools">Сделать **ход работы инструментов** наглядным.</string>
     <string name="drawer_notifications_change_error">Не удалось изменить настройки уведомлений. Попробуйте снова.</string>
+    <string name="drawer_inbox_home_drafts">Черновики</string>
+    <string name="drawer_inbox_home_needs_attention">Нужно внимание</string>
+    <string name="drawer_inbox_home_recent">Недавние</string>
+    <string name="drawer_inbox_home_show_more">Показать ещё</string>
+    <string name="drawer_inbox_home_show_less">Свернуть</string>
+    <string name="drawer_inbox_home_expanded">Развёрнуто</string>
+    <string name="drawer_inbox_home_collapsed">Свёрнуто</string>
+    <string name="drawer_inbox_home_empty">Здесь появятся ваши сессии</string>
 </resources>

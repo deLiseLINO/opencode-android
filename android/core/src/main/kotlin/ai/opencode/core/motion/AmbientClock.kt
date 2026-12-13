@@ -76,7 +76,8 @@ fun AmbientTimeline(
     content: @Composable (AmbientClock.Sample) -> Unit,
 ) {
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val paused = reduceMotion || !isActive || !lifecycle.isAtLeast(Lifecycle.State.RESUMED)
+    val covered = ai.opencode.core.ui.LocalScreenCovered.current
+    val paused = reduceMotion || !isActive || covered || !lifecycle.isAtLeast(Lifecycle.State.RESUMED)
     val sample = remember { mutableStateOf(AmbientClock.Sample.settled) }
     LaunchedEffect(paused, rate) {
         if (paused) {

@@ -180,4 +180,12 @@
     <string name="drawer_appearance_preview_change_scroll">पाठ आउँदा स्क्रोल स्थान स्थिर राख्नुहोस्।</string>
     <string name="drawer_appearance_preview_change_tools">**उपकरणको प्रगति** हेर्न सजिलो बनाउनुहोस्।</string>
     <string name="drawer_notifications_change_error">सूचनाहरू परिवर्तन गर्न सकिएन। फेरि प्रयास गर्नुहोस्।</string>
+    <string name="drawer_inbox_home_drafts">Drafts</string>
+    <string name="drawer_inbox_home_needs_attention">Needs Attention</string>
+    <string name="drawer_inbox_home_recent">Recent</string>
+    <string name="drawer_inbox_home_show_more">Show More</string>
+    <string name="drawer_inbox_home_show_less">Show Less</string>
+    <string name="drawer_inbox_home_expanded">Expanded</string>
+    <string name="drawer_inbox_home_collapsed">Collapsed</string>
+    <string name="drawer_inbox_home_empty">Sessions you work on will appear here</string>
 </resources>

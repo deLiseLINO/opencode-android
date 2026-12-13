@@ -58,13 +58,17 @@ class ExperimentalFeatureTests {
         assertTrue(ExperimentalFeatures.enabling(setOf(ExperimentalFeature.inAppBrowser))(ExperimentalFeature.inAppBrowser))
     }
 
-    /** No experiment starts on: graduated features have no switch at all. */
+    /** Every experiment starts at its declared default (only Inbox Home starts on in this fork). */
     @Test
     fun everyExperimentIsOffUntilSwitchedOn() {
         withFreshStorage {
             for (feature in ExperimentalFeature.allCases) {
-                assertFalse("$feature starts off", ExperimentalFeatures.liveValue(feature))
+                assertEquals("$feature starts at defaultEnabled", feature.defaultEnabled, ExperimentalFeatures.liveValue(feature))
             }
+            assertTrue(ExperimentalFeatures.liveValue(ExperimentalFeature.inboxHome))
+            val inboxHome = shared(experimental(ExperimentalFeature.inboxHome))
+            inboxHome.set(false)
+            assertFalse(ExperimentalFeatures.liveValue(ExperimentalFeature.inboxHome))
         }
     }
 
@@ -97,7 +101,8 @@ class ExperimentalFeatureTests {
         )
         assertEquals(
             listOf(
-                ExperimentalFeature.inboxSidebar, ExperimentalFeature.sessionList, ExperimentalFeature.sessionLiveActivity,
+                ExperimentalFeature.inboxSidebar, ExperimentalFeature.inboxHome, ExperimentalFeature.sessionList,
+                ExperimentalFeature.sessionLiveActivity,
                 ExperimentalFeature.soundEffects, ExperimentalFeature.serverAddressLinks,
             ),
             ExperimentalGroup.drawer.features,

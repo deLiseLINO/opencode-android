@@ -1,16 +1,16 @@
-# OpenCode Mobile
+An unofficial fork of [OpenCode for Android](https://github.com/anomalyco/opencode-mobile/tree/dev/android).
 
-The OpenCode apps for iOS and Android, the notification relay, and the packages they share.
+<p align="center">
+  <img src="docs/screenshots/inbox-home.png" width="252" alt="Inbox Home showing working, archived and recent sessions across three computers">&emsp;&emsp;<img src="docs/screenshots/experimental.png" width="252" alt="Experimental settings with only Inbox Home turned on under Drawer">
+</p>
 
-| Folder | What | Stack |
-| --- | --- | --- |
-| [ios/](ios/) | OpenCode for iOS | SwiftUI, TCA, Tuist-style `Project.swift` |
-| [android/](android/) | OpenCode for Android | Kotlin, Jetpack Compose, Gradle |
-| [relay/](relay/) | Notify relay: completion callbacks to APNs and FCM | Cloudflare Worker, Bun |
-| [packages/voice-logs/](packages/voice-logs/) | Developer voice log sink | TypeScript, Worker |
+## What's changed
 
-## Branches and releases
+- Full-screen inbox inspired by OpenCode Desktop.
+- All your sessions across multiple servers in one place.
+- Sessions grouped by status.
+- Select and manage multiple sessions at once.
+- Smooth swipe gestures with haptic feedback.
+- Faster session switching and smoother scrolling.
 
-Every change merges to `dev`. Each project ships on its own, from the workflows in
-`.github/workflows`: the apps release from `dev` and are tagged `ios/v*` and `android/v*`. The relay
-deploys its dev stage from `dev`, and the live relay when `production` is fast-forwarded from `dev`.
+Inbox Home is enabled by default. To restore the original sidebar, disable it in **Settings → Experimental → Inbox Home**.

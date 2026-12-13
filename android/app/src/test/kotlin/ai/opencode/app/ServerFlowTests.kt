@@ -22,6 +22,9 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.time.Instant
@@ -224,6 +227,98 @@ class ServerFlowTests {
         }
         store.receive(delegate(HomeFeature.DelegateAction.ServerSwitchTapped(studio)), update = { switching(it, attempt = 2) })
         store.receiveCase<AppFeature.Action.HealthResponse> { switchedBack(it, ServerSwitchNote.Reason.Unreachable) }
+        store.finish()
+    }
+
+    @Test
+    fun inboxHomeOpensLiveOtherServerSessionWithoutHealthProbeAndCarriesFeeds() = runTest {
+        val studioSession = ai.opencode.server.model.OpenCodeSession(
+            id = "ses_studio",
+            serverTitle = "Studio task",
+            projectID = "p1",
+            directory = "/studio",
+            updatedAt = java.time.Instant.ofEpochSecond(1_700_000_000),
+        )
+        val studioSnapshot = ai.opencode.server.model.OpenCodeHomeSnapshot(
+            projects = emptyList(),
+            sessions = listOf(studioSession),
+            activeSessionIDs = emptySet(),
+        )
+        val studioFeed = ai.opencode.feature.drawer.OtherServerFeed(
+            server = studio,
+            snapshot = studioSnapshot,
+            attention = setOf("ses_studio"),
+            isLive = true,
+        )
+        val base = connectedState()
+        val withFeed = base.copy(
+            home = base.home?.copy(
+                showsInbox = true,
+                otherServerFeeds = mapOf(studio.persistenceID to studioFeed),
+            ),
+        )
+        var healthCalled = false
+        val store = TestStore(withFeed, AppFeature(), this) {
+            this[ai.opencode.core.dependencies.Clock] = TestClock()
+            this[ai.opencode.core.experiments.ExperimentalFeatures] = ai.opencode.core.experiments.ExperimentalFeatures.enabling(
+                setOf(ai.opencode.core.sharing.ExperimentalFeature.inboxHome),
+            )
+            this[OpenCodeClient] = OpenCodeClient.testValue.copy(
+                health = {
+                    healthCalled = true
+                },
+                homeAttention = { _, _, _ -> emptySet() },
+                transcript = { _, _, _ -> emptyList() },
+            )
+        }
+        store.exhaustive = false
+        store.send(delegate(HomeFeature.DelegateAction.SessionOnServerTapped(studio, "ses_studio")))
+        assertFalse("live other server switches without a health probe", healthCalled)
+        val home = checkNotNull(store.state.home)
+        assertEquals(studio, home.server)
+        assertTrue("carried the server we just left", laptop.persistenceID in home.otherServerFeeds)
+        assertEquals(true, home.otherServerFeeds[laptop.persistenceID]?.isLive)
+        assertNull(store.state.pendingNotification)
+        store.skipInFlightEffects()
+    }
+
+    @Test
+    fun inboxHomeFallsBackToSwitchServerWhenOtherServerFeedIsNotLive() = runTest {
+        val studioSession = ai.opencode.server.model.OpenCodeSession(
+            id = "ses_studio",
+            serverTitle = "Studio task",
+            projectID = "p1",
+            directory = "/studio",
+            updatedAt = java.time.Instant.ofEpochSecond(1_700_000_000),
+        )
+        val cachedFeed = ai.opencode.feature.drawer.OtherServerFeed(
+            server = studio,
+            snapshot = ai.opencode.server.model.OpenCodeHomeSnapshot(emptyList(), listOf(studioSession), emptySet()),
+            isLive = false,
+        )
+        val base = connectedState()
+        val withFeed = base.copy(
+            home = base.home?.copy(
+                showsInbox = true,
+                otherServerFeeds = mapOf(studio.persistenceID to cachedFeed),
+            ),
+        )
+        val clock = TestClock()
+        val store = TestStore(withFeed, AppFeature(), this) {
+            this[ai.opencode.core.dependencies.Clock] = clock
+            this[ai.opencode.core.experiments.ExperimentalFeatures] = ai.opencode.core.experiments.ExperimentalFeatures.enabling(
+                setOf(ai.opencode.core.sharing.ExperimentalFeature.inboxHome),
+            )
+            this[OpenCodeClient] = OpenCodeClient.testValue.copy(health = { awaitCancellation() })
+        }
+        val pending = NotificationDestination(serverKey = studio.persistenceID, sessionID = "ses_studio")
+        store.send(delegate(HomeFeature.DelegateAction.SessionOnServerTapped(studio, "ses_studio"))) {
+            switching(it).copy(pendingNotification = pending)
+        }
+        clock.advance(ServerFlowTunables.timeout.seconds)
+        store.receiveCase<AppFeature.Action.ServerSwitchTimedOut> {
+            switchedBack(it, ServerSwitchNote.Reason.TimedOut(ServerFlowTunables.timeout)).copy(pendingNotification = null)
+        }
         store.finish()
     }
 }

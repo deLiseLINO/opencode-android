@@ -106,6 +106,8 @@ data class ServerLinkClient(
     val noteStreamEnded: (server: OpenCodeServer) -> Unit = {},
     /** How long since that stream last delivered anything; null if it never has. */
     val streamSilence: (server: String) -> Duration?,
+    /** Whether a route for `server` was verified and heard from recently on the current network. */
+    val knowsLiveRoute: (server: OpenCodeServer) -> Boolean = { false },
     /**
      * Starts every connection over: fresh pools (`OpenCodeTransport.reset`), addresses raced
      * again, reads in flight interrupted to retry on them.
@@ -130,6 +132,7 @@ data class ServerLinkClient(
             noteStreamActivity = { store.noteStreamActivity(it) },
             noteStreamEnded = { store.noteStreamEnded(it) },
             streamSilence = { store.streamSilence(it) },
+            knowsLiveRoute = { store.knowsLiveRoute(it) },
             resetConnections = { store.reset(it) },
             noteTimeout = { store.noteTimeout() },
             noteAnswer = { store.noteAnswer(it) },
@@ -240,6 +243,8 @@ class ServerLinkStore(
             answeredSinceReset = false
             // Whichever address answered before may be on the network just left.
             active.clear()
+            activity.clear()
+            streams.clear()
             failures.clear()
             val current = epochs.value
             epochs.value = current.copy(pools = current.pools + 1, changes = current.changes + 1)
@@ -386,6 +391,17 @@ class ServerLinkStore(
         val now = now()
         val last = synchronized(lock) { activity[server] } ?: return null
         return now - last
+    }
+
+    fun knowsLiveRoute(server: OpenCodeServer): Boolean {
+        val now = now()
+        return synchronized(lock) {
+            val key = server.persistenceID
+            val address = active[key] ?: return false
+            if (address !in server.candidateURLs) return false
+            val heard = activity[key] ?: return false
+            now - heard < longBackground
+        }
     }
 
     private fun settle(key: String, id: UUID, result: Result<String>) {

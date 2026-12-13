@@ -440,6 +440,13 @@ class OnePickerCatalogCache {
     /** The sections last built, as the panel shows them: what a close freezes. */
     val shownSections: List<ModelPickerSection>? get() = value?.sections
 
+    fun cached(next: Key): Catalog? = if (key == next) value else null
+
+    fun put(next: Key, catalog: Catalog) {
+        key = next
+        value = catalog
+    }
+
     fun catalog(next: Key, build: () -> Catalog): Catalog {
         val cached = value
         val cachedKey = key
@@ -489,7 +496,11 @@ private fun OnePickerCatalogPrewarm(state: ModelPickerState, controller: OnePick
         if (key == null) return@LaunchedEffect
         delay(500)
         if (controller.isShown) return@LaunchedEffect
-        controller.catalogCache.catalog(key) { OnePickerCatalogCache.build(key, state) }
+        if (controller.catalogCache.cached(key) != null) return@LaunchedEffect
+        val built = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            OnePickerCatalogCache.build(key, state)
+        }
+        controller.catalogCache.put(key, built)
     }
 }
 

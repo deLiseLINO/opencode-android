@@ -218,11 +218,8 @@ fun DrawerListProjectTile(
 }
 
 /**
- * The [side]-square project tile leading a drawer row: the project's [icon] (full-bleed, or padded
- * on a neutral backing) or its initial on its palette colour, lit by [ProjectTileLighting] with a
- * soft contact shadow. High contrast text swaps the edge for a solid 1 dp palette border. An
- * arriving icon cross-fades in over 0.18 s (cut under reduce motion). Decorative: hidden from
- * TalkBack.
+ * Midtone glyphs sit directly on the row. Initials, full-bleed images and glyphs that need a
+ * contrasting background use a lit tile with a solid border under increased contrast.
  */
 @Composable
 fun DrawerListProjectTile(
@@ -241,12 +238,12 @@ fun DrawerListProjectTile(
     val shape = RoundedCornerShape(radius)
     // Shadows read less on black, so dark mode deepens them.
     val depth = DrawerTunables.projectIconShadow * (if (dark) 1.5f else 1f)
+    val framed = icon?.backing != ProjectIcon.Backing.PaddedTheme
     Box(
         modifier
             .size(side)
             .graphicsLayer { alpha = if (muted) 0.65f else 1f }
-            .projectTileShadow(radius, k, depth)
-            .clip(shape)
+            .then(if (framed) Modifier.projectTileShadow(radius, k, depth).clip(shape) else Modifier)
             .clearAndSetSemantics {},
     ) {
         Crossfade(
@@ -258,7 +255,7 @@ fun DrawerListProjectTile(
             if (shown != null) {
                 val background = when (shown.backing) {
                     ProjectIcon.Backing.FullBleed -> palette.background
-                    ProjectIcon.Backing.PaddedTheme -> OpenCodeTheme.colors.canvas
+                    ProjectIcon.Backing.PaddedTheme -> Color.Transparent
                     ProjectIcon.Backing.PaddedDark -> ProjectAvatarPalette.hex(0x161618)
                     ProjectIcon.Backing.PaddedLight -> if (dark) ProjectAvatarPalette.hex(0xf2f2f7) else ProjectAvatarPalette.hex(0xe5e5ea)
                 }
@@ -274,8 +271,9 @@ fun DrawerListProjectTile(
                         contentScale = if (shown.backing == ProjectIcon.Backing.FullBleed) ContentScale.Crop else ContentScale.Fit,
                         modifier = Modifier.fillMaxSize().padding(inset),
                     )
-                    // Images carry their own detail, so they take a softer highlight.
-                    ProjectTileLighting(radius, DrawerTunables.projectIconHighlight * 0.6f, if (increasedContrast) 0f else DrawerTunables.projectIconEdgeOpacity)
+                    if (shown.backing != ProjectIcon.Backing.PaddedTheme) {
+                        ProjectTileLighting(radius, DrawerTunables.projectIconHighlight * 0.6f, if (increasedContrast) 0f else DrawerTunables.projectIconEdgeOpacity)
+                    }
                 }
             } else {
                 Box(Modifier.fillMaxSize().background(palette.background), contentAlignment = Alignment.Center) {
@@ -284,7 +282,7 @@ fun DrawerListProjectTile(
                 }
             }
         }
-        if (increasedContrast) Canvas(Modifier.matchParentSize()) {
+        if (framed && increasedContrast) Canvas(Modifier.matchParentSize()) {
             val width = 1.dp.toPx()
             val r = max(radius.toPx() - width / 2, 0f)
             drawRoundRect(

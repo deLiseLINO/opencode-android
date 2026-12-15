@@ -9,7 +9,7 @@ import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeColors
 import ai.opencode.core.ui.OpenCodeTheme
-import ai.opencode.server.model.AgentFileReference
+import ai.opencode.core.ui.SFSymbol
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -64,6 +65,7 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -85,6 +87,10 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.svg.SvgDecoder
+import coil3.svg.css
 import java.util.UUID
 import kotlin.math.max
 import kotlin.math.min
@@ -236,6 +242,33 @@ private suspend fun revealRow(listState: LazyListState, index: Int) {
     }
 }
 
+// Like Rune's file_icons::file: special filenames win, then the longest dotted suffix.
+internal fun mentionFileIcon(filename: String): String {
+    val name = filename.lowercase()
+    fileIconByName(name)?.let { return it }
+    var suffix = name
+    while (suffix.isNotEmpty()) {
+        fileIconByExtension(suffix)?.let { return it }
+        suffix = suffix.substringAfter('.', "")
+    }
+    return "document"
+}
+
+@Composable
+private fun FileMentionIcon(filename: String) {
+    val context = LocalContext.current
+    val ink = if (OpenCodeTheme.colors.isDark) "white" else "black"
+    val request = remember(context, filename, ink) {
+        val icon = mentionFileIcon(filename)
+        ImageRequest.Builder(context)
+            .data("file:///android_asset/file-icons/$icon.svg")
+            .css("svg { color: $ink; }")
+            .decoderFactory(SvgDecoder.Factory())
+            .build()
+    }
+    AsyncImage(request, contentDescription = null, modifier = Modifier.size(16.dp))
+}
+
 @Composable
 private fun MentionIcon(item: AutocompleteItem) {
     val colors = OpenCodeTheme.colors
@@ -244,11 +277,10 @@ private fun MentionIcon(item: AutocompleteItem) {
         AutocompleteItem.Kind.Agent -> Icon(painterResource(R.drawable.composer_mention_agent), null, tint = colors.syntaxType)
         AutocompleteItem.Kind.Session -> Icon(painterResource(R.drawable.composer_mention_session), null, tint = colors.text)
         AutocompleteItem.Kind.File -> {
-            if (item.title.endsWith(".md", ignoreCase = true)) {
-                Icon(painterResource(R.drawable.composer_mention_markdown), null, tint = Color.Unspecified)
+            if (item.isFolder) {
+                OpenCodeIcon(SFSymbol.Folder, contentDescription = null, size = 16.dp, tint = colors.syntaxNumber)
             } else {
-                val symbol = remember(item.title) { AgentFileReference(item.title).symbolName }
-                OpenCodeIcon(symbol, contentDescription = null, size = 16.dp, tint = colors.syntaxNumber)
+                FileMentionIcon(item.title)
             }
         }
         AutocompleteItem.Kind.Command, AutocompleteItem.Kind.Empty -> Unit

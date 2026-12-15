@@ -304,7 +304,6 @@ data class AutocompleteTrigger(
                 if (body.none { it.isWhitespace() || it == '/' }) {
                     return AutocompleteTrigger(Mode.Command, body, "slash:0", 0, limit)
                 }
-                return null
             }
 
             // 2. `@` at a word start with no whitespace or second `@` after it. An open mention
@@ -628,7 +627,7 @@ sealed interface ComposerAutocompleteDraftResolution {
         private val windowsDrivePath = Regex("^[A-Za-z]:[\\\\/]")
 
         /** `file://` and the percent-encoded absolute path; a Windows drive path becomes `file:///C:/…`. */
-        internal fun fileURI(path: String): String {
+        fun fileURI(path: String): String {
             val absolute = when {
                 windowsDrivePath.containsMatchIn(path) -> "/" + path.replace('\\', '/')
                 path.startsWith("/") -> path

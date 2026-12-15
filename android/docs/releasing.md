@@ -28,7 +28,14 @@ The next is `0.9.4-2`. After importing `0.9.5`, the first release is `0.9.5-1`. 
 tags count toward the suffix. Android uses the workflow run number as its separate `versionCode`
 so updates still install when the suffix resets.
 
-At 03:30 UTC the workflow checks [OpenCode Mobile](https://github.com/anomalyco/opencode-mobile)
-for changes under `android/` since the revision in `.github/android-upstream`. It applies the
-diff locally and tests the resulting tree before updating `custom`. If changes conflict, resolve
-them in a branch, update `.github/android-upstream` to the imported commit and open a pull request.
+Scheduled runs at 03:30 UTC and manual runs import the latest stable
+[Android release](https://github.com/anomalyco/opencode-mobile/releases). The workflow applies
+the changes under `android/` since `.github/android-upstream` and tests the result before it
+updates `custom`. If changes conflict, resolve them in a branch, update `.github/android-upstream`
+to the release commit and open a pull request.
+
+The first build of each Android version copies the official release notes. Later builds link
+to those notes without repeating them. **Custom changes** lists Android commit titles since
+the previous APK, excluding routine maintenance and upstream imports. Write commit titles
+that describe what changed for users. Changes to the workflow or documentation alone do not
+trigger a release.

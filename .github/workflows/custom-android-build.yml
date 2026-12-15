@@ -36,6 +36,7 @@ jobs:
     outputs:
       build: ${{ steps.plan.outputs.build }}
       version: ${{ steps.plan.outputs.version }}
+      last: ${{ steps.plan.outputs.last }}
       upstream: ${{ steps.plan.outputs.upstream }}
       tree: ${{ steps.plan.outputs.tree }}
     steps:
@@ -53,12 +54,13 @@ jobs:
             bash .github/release/android/sync.sh
           fi
           version=$(bash .github/release/android/version.sh)
-          if [[ $GITHUB_EVENT_NAME == schedule || $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
+          if [[ $GITHUB_EVENT_NAME != pull_request ]]; then
             last=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft == false and .prerelease == false)][0].tag_name // empty')
-            if [[ $FORCE != true && $last == "v${version%-*}-"* ]] && git diff --cached --quiet "$last" -- android .github; then
-              echo 'No Android or build changes since the last release.'
+            if [[ $FORCE != true && $last == "v${version%-*}-"* ]] && git diff --cached --quiet "$last" -- android/ ':!android/docs/' ':!android/*.md'; then
+              echo 'No new Android release or app changes.'
               exit 0
             fi
+            echo "last=$last" >> "$GITHUB_OUTPUT"
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "upstream=$(cat .github/android-upstream)" >> "$GITHUB_OUTPUT"
@@ -128,6 +130,7 @@ jobs:
       UPSTREAM: ${{ needs.plan.outputs.upstream }}
       TREE: ${{ needs.plan.outputs.tree }}
       VERSION: ${{ needs.plan.outputs.version }}
+      LAST_TAG: ${{ needs.plan.outputs.last }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -163,8 +166,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          bash .github/release/android/notes.sh "$VERSION" "$LAST_TAG" > "$RUNNER_TEMP/notes.md"
           test "$(git ls-remote origin refs/heads/custom | cut -f1)" = "$GITHUB_SHA"
           git push origin HEAD:refs/heads/custom
           gh release create "v$VERSION" opencode-android.apk SHA256SUMS --target "$(git rev-parse HEAD)" \
             --title "OpenCode for Android $VERSION" --latest \
-            --notes "Unofficial Android 13+ build. Installs alongside the official app. Based on [OpenCode Mobile](https://github.com/anomalyco/opencode-mobile/commit/$UPSTREAM)."
+            --notes-file "$RUNNER_TEMP/notes.md"

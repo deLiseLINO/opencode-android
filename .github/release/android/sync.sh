@@ -15,6 +15,9 @@ else
 fi
 git fetch --no-tags "https://github.com/$repo.git" "$ref"
 target=$(git rev-parse 'FETCH_HEAD^{commit}')
+if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+  git fetch --no-tags "https://github.com/$repo.git" "$base"
+fi
 
 # A previous build may already include changes beyond the last stable release.
 if git merge-base --is-ancestor "$target" "$base"; then

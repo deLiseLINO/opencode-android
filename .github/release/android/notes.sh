@@ -21,9 +21,6 @@ if [[ -n $last ]]; then
       s/^./- \u&/
     ')
   if [[ -n $changes ]]; then
-    printf '## Custom changes\n\n%s\n\n' "$changes"
+    printf '## Custom changes\n\n%s\n' "$changes"
   fi
 fi
-
-echo '---'
-echo 'Unofficial Android 13+ build. Installs alongside the official app.'

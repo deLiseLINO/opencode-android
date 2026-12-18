@@ -186,7 +186,8 @@ internal fun DrawerSelectionBar(
 /**
  * The chosen sessions' actions: Mark as Read (Mark as Unread when none is unread), Archive and
  * Delete as icons; Mute or Unmute, Pin or Unpin (the regular list; the Inbox Sidebar has no pins),
- * Hide or Unhide and, for one session where the device has several windows, Open in New Window behind ⋮.
+ * Unhide when every chosen session is hidden (as iOS, nothing offers Hide) and, for one session
+ * where the device has several windows, Open in New Window behind ⋮.
  * Each action ends the selection.
  */
 internal fun selectionActions(
@@ -258,14 +259,14 @@ internal fun selectionActions(
             },
         )
     }
-    overflow.add(
-        DrawerRowMenuItem(if (allHidden) localized(R.string.drawer_unhide) else localized(R.string.drawer_hide), if (allHidden) SFSymbol.Eye else SFSymbol.EyeSlash) {
-            for (session in sessions) {
-                if (state.isHidden(session.id) == allHidden) store.send(HomeFeature.Action.ToggleHidden(session.id))
-            }
-            selection.clear()
-        },
-    )
+    if (allHidden) {
+        overflow.add(
+            DrawerRowMenuItem(localized(R.string.drawer_unhide), SFSymbol.Eye) {
+                for (session in sessions) store.send(HomeFeature.Action.ToggleHidden(session.id))
+                selection.clear()
+            },
+        )
+    }
     val windows = dependency(WindowsClient)
     if (ids.size == 1 && windows.isAvailable()) {
         overflow.add(
@@ -435,19 +436,18 @@ internal fun inboxSelectionActions(
             selection.clear()
         },
     )
-    overflow.add(
-        DrawerRowMenuItem(if (allHidden) localized(R.string.drawer_unhide) else localized(R.string.drawer_hide), if (allHidden) SFSymbol.Eye else SFSymbol.EyeSlash) {
-            for (row in selected) {
-                val remote = row.server
-                val key = "${(remote ?: state.server).persistenceID}|${row.id}"
-                if ((key in state.hiddenSessionKeys) == allHidden) {
+    if (allHidden) {
+        overflow.add(
+            DrawerRowMenuItem(localized(R.string.drawer_unhide), SFSymbol.Eye) {
+                for (row in selected) {
+                    val remote = row.server
                     if (remote != null) store.send(HomeFeature.Action.OtherServerToggleHidden(remote, row.id))
                     else store.send(HomeFeature.Action.ToggleHidden(row.id))
                 }
-            }
-            selection.clear()
-        },
-    )
+                selection.clear()
+            },
+        )
+    }
     val windows = dependency(WindowsClient)
     val single = selected.singleOrNull()
     if (single != null && windows.isAvailable()) {

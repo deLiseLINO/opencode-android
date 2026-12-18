@@ -6,6 +6,7 @@ import ai.opencode.core.dependencies.DependencyKey
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.experiments.ExperimentalFeatures
 import ai.opencode.core.sharing.ExperimentalFeature
+import ai.opencode.core.sharing.NewSessionStart
 import ai.opencode.core.sharing.SharedKeys
 import ai.opencode.feature.transcript.SessionSeenWatermarks
 import ai.opencode.feature.transcript.sessionSeenWatermarks
@@ -95,6 +96,8 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
          * snapshots, `session.created` and the families this Home has read, never replaced.
          */
         val activeSessionParents: Map<String, String> = emptyMap(),
+        /** The folder the server was started in, read on every connect; Start In's Default Directory starts there. */
+        val defaultDirectory: String? = null,
         /**
          * Bumps only when cached transcript, active run state, or snapshot state changes for the
          * Catch Up preview session ([catchUpPreviewID]). Maintained after each reduce.
@@ -576,6 +579,7 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
                 sessions = snapshot.sessions,
                 activeSessionIDs = snapshot.activeSessionIDs,
                 activeSessionParents = snapshot.activeSessionParents ?: emptyMap(),
+                defaultDirectory = snapshot.defaultDirectory,
                 sessionPages = SessionPages(older = SessionPageCursor(next = snapshot.nextCursor)),
                 pinnedSessionKeys = shared(SharedKeys.pinnedSessionKeys).value,
                 openSessionKeys = shared(SharedKeys.openSessionKeys).value,
@@ -766,6 +770,7 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
         data class ViewAcknowledged(val sessionID: String, val idle: Long) : Action
         data class MarkUnread(val sessionID: String) : Action
         data class SnapshotRefreshed(val snapshot: OpenCodeHomeSnapshot) : Action
+        data class DefaultDirectoryLoaded(val directory: String) : Action
         data class ActiveAncestryResolved(val parents: Map<String, String>) : Action
         data class AttentionRefreshed(val sessionIDs: Set<String>) : Action
         /** The open session's own actions (`ifLet`); Home matches them after the screen has reduced them. */
@@ -901,7 +906,7 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
         const val transcriptMemoryLimit = 8
 
         /** How long the app stays in the background before coming back opens a new session instead of the last one viewed. */
-        val newSessionAfterAway: java.time.Duration = java.time.Duration.ofMinutes(30)
+        val newSessionAfterAway: java.time.Duration = java.time.Duration.ofMinutes(60)
 
         /** Bound of [State.dirtyCachedTranscriptIDs]. */
         const val dirtyCachedTranscriptLimit = 16
@@ -1056,6 +1061,10 @@ fun HomeFeature.State.openingDetail(
     return s.copy(sessionDetail = detail)
 }
 
+/** Settings › Sessions › Start In: the folder a draft that names none starts in; null is the most recent project. */
+internal val HomeFeature.State.newSessionDirectory: String?
+    get() = if (shared(SharedKeys.newSessionStart).value == NewSessionStart.DefaultDirectory) defaultDirectory else null
+
 fun HomeFeature.State.makeDraft(
     directory: String? = null,
     reason: String = "you started a new session",
@@ -1066,13 +1075,14 @@ fun HomeFeature.State.makeDraft(
     var s = begun
     var projects = s.projectsByRecency
     // The voice agent can ask for a draft in a particular project, or in a folder no project holds yet.
-    if (directory != null) {
-        val index = projects.indexOfFirst { it.directory == directory }
+    val start = directory ?: s.newSessionDirectory
+    if (start != null) {
+        val index = projects.indexOfFirst { it.directory == start }
         if (index >= 0) projects = listOf(projects[index]) + projects.filterIndexed { i, _ -> i != index }
     }
     var draft = SessionFeature.State.draft(
         server = s.server,
-        draftProject = directory?.let { OpenCodeProject.folder(it, projects) } ?: projects.firstOrNull(),
+        draftProject = start?.let { OpenCodeProject.folder(it, projects) } ?: projects.firstOrNull(),
         projects = projects,
         navigationID = transition.navID,
         visit = transition.visit,

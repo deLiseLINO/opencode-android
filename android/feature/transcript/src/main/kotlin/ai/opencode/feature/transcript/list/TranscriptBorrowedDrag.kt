@@ -35,19 +35,7 @@ class TranscriptBorrowedDrag {
     /** Set by the transcript list while it's on screen. */
     var onEvent: ((Event) -> Unit)? = null
 
-    /** A borrowed drag began (the session dismisses the keyboard, as a drag on the list does). */
-    var onBegan: (() -> Unit)? = null
-
-    private var isDragging = false
-
     fun send(event: Event) {
-        when (event) {
-            is Event.Moved -> if (!isDragging) {
-                isDragging = true
-                onBegan?.invoke()
-            }
-            is Event.Ended -> isDragging = false
-        }
         onEvent?.invoke(event)
     }
 }

@@ -13,5 +13,6 @@ An unofficial fork of [OpenCode for Android](https://github.com/anomalyco/openco
 - Select and manage multiple sessions at once.
 - Smooth swipe gestures with haptic feedback.
 - Faster session switching and smoother scrolling.
+- The keyboard stays open while you scroll a session.
 
 Inbox Home is enabled by default. To restore the original sidebar, disable it in **Settings → Experimental → Inbox Home**.

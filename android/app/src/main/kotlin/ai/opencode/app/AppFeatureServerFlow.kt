@@ -21,6 +21,7 @@ internal fun AppFeature.switchServer(
     server: OpenCodeServer,
     state: AppFeature.State,
     preservingPending: Boolean = false,
+    keepingDraft: Boolean = false,
 ): Reduced<AppFeature.State, AppFeature.Action> {
     val home = state.home ?: return Reduced(state)
     var next = state.copy(home = home.copy(serverSwitchNote = null))
@@ -39,7 +40,7 @@ internal fun AppFeature.switchServer(
     val clock = dependency(Clock)
     val seconds = ServerFlowTunables.timeout
     return Reduced(
-        connecting.state.copy(connectionAttempt = attempt.copy(switchesBack = true)),
+        connecting.state.copy(connectionAttempt = attempt.copy(switchesBack = true, keepsDraft = keepingDraft)),
         Effect.merge(
             connecting.effect,
             Effect.run<AppFeature.Action> { send ->
@@ -81,7 +82,12 @@ internal fun switchBack(state: AppFeature.State, reason: ServerSwitchNote.Reason
     if (next.savedServer.value?.persistenceID != home.server.persistenceID) next.savedServer.set(home.server)
     var kept = home.copy(switchingTo = null)
     if (reason != null) {
-        val note = ServerSwitchNote(server = target, returnedTo = home.server.friendlyName, reason = reason)
+        val note = ServerSwitchNote(
+            server = target,
+            returnedTo = home.server.friendlyName,
+            reason = reason,
+            keepsDraft = state.connectionAttempt?.keepsDraft == true,
+        )
         kept = kept.copy(
             serverSwitchNote = note,
             serverReachability = kept.serverReachability + (target.persistenceID to note.reachability),

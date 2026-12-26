@@ -33,6 +33,8 @@ data class ServerSwitchNote(
     /** The name of the server it went back to. */
     val returnedTo: String,
     val reason: Reason,
+    /** The switch was made on a new session's draft, which says so and tries again there. */
+    val keepsDraft: Boolean = false,
 ) {
     sealed interface Reason {
         /** It didn't answer within this many seconds. */

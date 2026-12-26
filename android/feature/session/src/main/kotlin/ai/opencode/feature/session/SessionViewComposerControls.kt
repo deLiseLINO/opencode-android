@@ -457,7 +457,7 @@ private fun SessionComposerEnv.HoldToDictate(label: String, content: @Composable
 internal fun SessionComposerEnv.TrailingButton(control: ComposerTrailingControl) {
     val steers = s.isRunning && control == ComposerTrailingControl.Send(enabled = true)
     val visualOffset = (ComposerTunables.innerHorizontal + (44 - ComposerTunables.buttonDiameter) / 2) - ComposerTunables.trailingGap
-    val disabled = (host.isImportingImages && control == ComposerTrailingControl.Send(enabled = true)) ||
+    val disabled = ((host.isImportingImages || host.isDraftSwitchingServer) && control == ComposerTrailingControl.Send(enabled = true)) ||
         (control is ComposerTrailingControl.Send && !control.enabled)
     val accessibilityLabel = when {
         s.isWaitingForUploads -> stringResource(R.string.session_send_waiting_for_uploads_description)
@@ -585,7 +585,7 @@ internal fun SessionComposerEnv.DictationTrailingControls(controls: ComposerCont
                 glyphSize = 24.dp,
             )
         }
-        val sendEnabled = !controls.isFinishing && canSend && !host.isImportingImages
+        val sendEnabled = !controls.isFinishing && canSend && !host.isImportingImages && !host.isDraftSwitchingServer
         Box(
             Modifier
                 .clickable(enabled = sendEnabled, role = Role.Button) {

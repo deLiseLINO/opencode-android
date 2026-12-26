@@ -250,6 +250,10 @@ class SessionComposerHost {
     var isImportingAttachments by mutableStateOf(false)
     /** iOS `imageImporter.isLoading`: only an image import holds Send and Return-key send. */
     var isImportingImages by mutableStateOf(false)
+    /** Home's server menu, at the end of a draft's project list; null with one server. */
+    var draftServerPicker by mutableStateOf<(@Composable () -> Unit)?>(null)
+    /** The draft is on its way to another server: nothing sends until it lands. */
+    var isDraftSwitchingServer by mutableStateOf(false)
     /** iOS `pendingAttachmentsRow` (VIEW-PICKERS): shown above the field when the composer has attachments. */
     var pendingAttachmentsRow: (@Composable (composerExpanded: Boolean) -> Unit)? by mutableStateOf(null)
     /** One Picker's panel (iOS `onePicker`), set by `SessionModelPickerOverlays`. */
@@ -877,7 +881,7 @@ internal class SessionComposerEnv(
             return
         }
         val state = store.state
-        if (!state.canSendPrompt || state.hasPendingRequests) return
+        if (!state.canSendPrompt || state.hasPendingRequests || host.isDraftSwitchingServer) return
         // Decoded under the IDs the bubble reads, so its first frame shows the photos.
         val sentData = state.pendingAttachments.map { it.data }
         if (!reducedMotion) host.sendReset.start()
@@ -1185,6 +1189,7 @@ private fun SessionComposerEnv.DraftProjectsOverlay(modifier: Modifier) {
                                 isComposing = isComposingDraft,
                                 onPick = { store.send(Action.DraftProjectTapped(it)) },
                                 onAll = { store.send(Action.ProjectButtonTapped) },
+                                trailing = host.draftServerPicker,
                             )
                         }
                     }

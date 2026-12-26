@@ -8,6 +8,7 @@ An unofficial fork of [OpenCode for Android](https://github.com/anomalyco/openco
 
 - Full-screen inbox inspired by OpenCode Desktop.
 - All your sessions across multiple servers in one place.
+- Choose the server when you start a new session.
 - Sessions grouped by status.
 - Select and manage multiple sessions at once.
 - Smooth swipe gestures with haptic feedback.

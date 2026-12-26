@@ -97,7 +97,6 @@ fun ServerFlowTitle(
         credentialsRejected = credentialsRejected,
     )
     val accessibilityValue = if (switchingTo == null) presentation.accessibilityValue else stringResource(R.string.drawer_server_connecting_state)
-    val selectedText = stringResource(R.string.drawer_row_selected)
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val available = maxWidth
         if (presentation.hasMenu) {
@@ -119,65 +118,18 @@ fun ServerFlowTitle(
                             testTag = DrawerTitle.TAG
                         },
                 )
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    if (presentation.listsServers) {
-                        for (server in servers) {
-                            val isShown = server.persistenceID == shown.persistenceID
-                            val serverStatus = ServerMenuStatus.of(server, current, status, credentialsRejected, switchingTo, reachability)
-                            DropdownMenuItem(
-                                text = {
-                                    Column {
-                                        Text(server.friendlyName, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-                                        if (serverStatus != null) {
-                                            Text(serverStatus.title, style = OpenCodeTextStyles.footnote, color = OpenCodeTheme.colors.secondaryText)
-                                        }
-                                    }
-                                },
-                                leadingIcon = {
-                                    // A menu toggle draws the checkmark.
-                                    if (isShown) OpenCodeIcon(SFSymbol.Checkmark, contentDescription = null) else Spacer(Modifier.size(24.dp))
-                                },
-                                trailingIcon = serverStatus?.let { { OpenCodeIcon(it.systemImage, contentDescription = null) } },
-                                onClick = {
-                                    expanded = false
-                                    if (!isShown) onSwitch(server)
-                                },
-                                // Picking a server switches to it, so it reads as chosen, not as a toggle.
-                                modifier = Modifier.semantics { if (isShown) stateDescription = selectedText },
-                            )
-                        }
-                        HorizontalDivider()
-                    }
-                    if (presentation.offersTryAgain) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(CoreR.string.common_try_again)) },
-                            leadingIcon = { OpenCodeIcon(SFSymbol.ArrowClockwise, contentDescription = null) },
-                            onClick = {
-                                expanded = false
-                                onRetry()
-                            },
-                        )
-                    }
-                    if (presentation.offersEdit) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.drawer_server_edit)) },
-                            leadingIcon = { OpenCodeIcon(SFSymbol.Key, contentDescription = null) },
-                            onClick = {
-                                expanded = false
-                                onEdit()
-                            },
-                        )
-                    }
-                    if (presentation.offersTryAgain || presentation.offersEdit) HorizontalDivider()
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.drawer_server_manage)) },
-                        leadingIcon = { OpenCodeIcon(SFSymbol.Gearshape, contentDescription = null) },
-                        onClick = {
-                            expanded = false
-                            onManage()
-                        },
-                    )
-                }
+                ServerMenu(
+                    expanded = expanded,
+                    onDismiss = { expanded = false },
+                    shown = shown,
+                    servers = servers,
+                    presentation = presentation,
+                    menuStatus = { ServerMenuStatus.of(it, current, status, credentialsRejected, switchingTo, reachability) },
+                    onSwitch = onSwitch,
+                    onRetry = onRetry,
+                    onEdit = onEdit,
+                    onManage = onManage,
+                )
             }
         } else {
             Label(
@@ -189,6 +141,84 @@ fun ServerFlowTitle(
                         heading()
                     }
                     .testTag(DrawerTitle.TAG),
+            )
+        }
+    }
+}
+
+/** The servers with their status, then what the one shown offers. */
+@Composable
+internal fun ServerMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    shown: OpenCodeServer,
+    servers: List<OpenCodeServer>,
+    presentation: DrawerTitle.Presentation,
+    menuStatus: (OpenCodeServer) -> ServerMenuStatus?,
+    onSwitch: (OpenCodeServer) -> Unit,
+    onRetry: () -> Unit,
+    onEdit: () -> Unit,
+    onManage: (() -> Unit)?,
+) {
+    val selectedText = stringResource(R.string.drawer_row_selected)
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        if (presentation.listsServers) {
+            for (server in servers) {
+                val isShown = server.persistenceID == shown.persistenceID
+                val serverStatus = menuStatus(server)
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(server.friendlyName, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+                            if (serverStatus != null) {
+                                Text(serverStatus.title, style = OpenCodeTextStyles.footnote, color = OpenCodeTheme.colors.secondaryText)
+                            }
+                        }
+                    },
+                    leadingIcon = {
+                        // A menu toggle draws the checkmark.
+                        if (isShown) OpenCodeIcon(SFSymbol.Checkmark, contentDescription = null) else Spacer(Modifier.size(24.dp))
+                    },
+                    trailingIcon = serverStatus?.let { { OpenCodeIcon(it.systemImage, contentDescription = null) } },
+                    onClick = {
+                        onDismiss()
+                        if (!isShown) onSwitch(server)
+                    },
+                    // Picking a server switches to it, so it reads as chosen, not as a toggle.
+                    modifier = Modifier.semantics { if (isShown) stateDescription = selectedText },
+                )
+            }
+            if (onManage != null || presentation.offersTryAgain || presentation.offersEdit) HorizontalDivider()
+        }
+        if (presentation.offersTryAgain) {
+            DropdownMenuItem(
+                text = { Text(stringResource(CoreR.string.common_try_again)) },
+                leadingIcon = { OpenCodeIcon(SFSymbol.ArrowClockwise, contentDescription = null) },
+                onClick = {
+                    onDismiss()
+                    onRetry()
+                },
+            )
+        }
+        if (presentation.offersEdit) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.drawer_server_edit)) },
+                leadingIcon = { OpenCodeIcon(SFSymbol.Key, contentDescription = null) },
+                onClick = {
+                    onDismiss()
+                    onEdit()
+                },
+            )
+        }
+        if (onManage != null) {
+            if (presentation.offersTryAgain || presentation.offersEdit) HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.drawer_server_manage)) },
+                leadingIcon = { OpenCodeIcon(SFSymbol.Gearshape, contentDescription = null) },
+                onClick = {
+                    onDismiss()
+                    onManage()
+                },
             )
         }
     }

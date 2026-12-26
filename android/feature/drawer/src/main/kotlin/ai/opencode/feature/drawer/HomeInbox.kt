@@ -6,6 +6,7 @@ import ai.opencode.core.haptics.Haptic
 import ai.opencode.core.haptics.HapticsClient
 import ai.opencode.core.motion.rememberFrameDurationSeconds
 import ai.opencode.core.sharing.shared
+import ai.opencode.server.ServerSharedKeys
 import ai.opencode.core.store.StoreOf
 import ai.opencode.core.store.observe
 import ai.opencode.core.ui.OpenCodeIconButton
@@ -620,7 +621,9 @@ private fun InboxHomeScreen(
     val search by store.observe { it.search }
     val disconnected by store.observe { it.connectionStatus == HomeConnectionFeature.State.ConnectionStatus.disconnected }
     val failure by store.observe { it.deletionError ?: it.inboxSidebarStatus.archiveError }
-    val switchNote by store.observe { it.serverSwitchNote }
+    val savedServers by remember { shared(ServerSharedKeys.savedServers).flow }.collectAsState()
+    val hasOtherServers = savedServers.any { it.persistenceID != server.persistenceID }
+    val switchNote by store.observe { s -> s.serverSwitchNote?.takeIf { !it.keepsDraft } }
     val switchingTo by store.observe { it.switchingTo }
     val openingLocalID by store.observe { it.selectedTranscriptFetch?.sessionID }
     var openingTappedKey by remember { mutableStateOf<String?>(null) }
@@ -747,7 +750,7 @@ private fun InboxHomeScreen(
                             contentDescription = stringResource(R.string.drawer_new_session),
                             onClick = view::startNewSessionFromDrawer,
                             style = OpenCodeIconButtonStyle.Standard,
-                            enabled = !disconnected,
+                            enabled = !disconnected || hasOtherServers,
                             modifier = Modifier.testTag("inbox-home-new-session"),
                         )
                         OpenCodeIconButton(

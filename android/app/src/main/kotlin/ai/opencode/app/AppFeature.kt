@@ -29,6 +29,7 @@ import ai.opencode.feature.drawer.HomeFeature
 import ai.opencode.feature.drawer.HomeSnapshotDate
 import ai.opencode.feature.drawer.InboxSidebarFeature
 import ai.opencode.feature.drawer.OtherServerFeed
+import ai.opencode.feature.drawer.keepingDraft
 import ai.opencode.feature.drawer.keepingSettings
 import ai.opencode.feature.drawer.persistingSnapshot
 import ai.opencode.feature.media.BrowserFeature
@@ -408,6 +409,8 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
         val pairing: PairingArrival? = null,
         /** Server Flow: a drawer switch, which goes back to the Home it left on failure. */
         val switchesBack: Boolean = false,
+        /** Picked on a new session's draft, which moves to the server with its words. */
+        val keepsDraft: Boolean = false,
     )
 
     /** Safe to display or copy: no full URL, credentials, or raw network payload. */
@@ -797,6 +800,17 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
 
     private fun homeDelegate(state: State, action: HomeFeature.DelegateAction): Reduced<State, Action> = when (action) {
         is HomeFeature.DelegateAction.ServerSwitchTapped -> switchServer(action.server, state)
+        is HomeFeature.DelegateAction.DraftServerTapped -> {
+            val home = state.home
+            val feed = home?.otherServerFeeds?.get(action.server.persistenceID)
+            when {
+                home == null || home.hasLiveCallOrRecording -> Reduced(state)
+                feed != null && feed.isLive &&
+                    dependency(ExperimentalFeatures)(ExperimentalFeature.inboxHome) &&
+                    state.keepsHome(switchingTo = action.server) -> openLiveOtherServer(action.server, feed, sessionID = null, state)
+                else -> switchServer(action.server, state, keepingDraft = true)
+            }
+        }
         is HomeFeature.DelegateAction.SessionOnServerTapped -> {
             val pending = NotificationDestination(serverKey = action.server.persistenceID, sessionID = action.sessionID)
             val feed = state.home?.otherServerFeeds?.get(action.server.persistenceID)
@@ -809,7 +823,7 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
                 dependency(ExperimentalFeatures)(ExperimentalFeature.inboxHome) &&
                 state.keepsHome(switchingTo = action.server)
             if (canOpenLive) {
-                openSessionOnLiveOtherServer(action.server, feed, action.sessionID, state)
+                openLiveOtherServer(action.server, feed, action.sessionID, state)
             } else {
                 switchServer(action.server, state.copy(pendingNotification = pending), preservingPending = true)
             }
@@ -932,10 +946,10 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
      * [sessionID], skipping the switch-flow health + snapshot round-trip. Carries every server's
      * feed across so the inbox stays populated while the new Home's own stream connects.
      */
-    private fun openSessionOnLiveOtherServer(
+    private fun openLiveOtherServer(
         server: OpenCodeServer,
         feed: OtherServerFeed,
-        sessionID: String,
+        sessionID: String?,
         state: State,
     ): Reduced<State, Action> {
         val previous = state.home ?: return Reduced(state)
@@ -947,7 +961,7 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
         val preservedFeeds = carriedOtherServerFeeds(previous, server)
         val known = state.cachedHomeSnapshots.value[server.persistenceID]?.snapshot?.sessions.orEmpty()
         var sessions = feed.snapshot.sessions.keepingFirstPrompts(known)
-        if (sessions.none { it.id == sessionID }) {
+        if (sessionID != null && sessions.none { it.id == sessionID }) {
             feed.archived.firstOrNull { it.id == sessionID }?.let { sessions = listOf(it) + sessions }
         }
         val snapshot = feed.snapshot.copy(sessions = sessions)
@@ -958,7 +972,7 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
                 serverReachability = reachability,
                 otherServerFeeds = preservedFeeds,
                 inboxSidebarStatus = next.home.inboxSidebarStatus.copy(archived = feed.archived),
-            ),
+            )?.let { if (sessionID == null) it.keepingDraft(previous) else it },
             isEditingServer = false,
             editingSavedServer = null,
             connection = State.Connection.Connected,
@@ -967,7 +981,7 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
             returnServer = null,
             pendingNotification = null,
         )
-        AppLog.app.info { "inbox home opened other server's session sessions=${snapshot.sessions.size}" }
+        AppLog.app.info { "inbox home opened other server draft=${sessionID == null} sessions=${snapshot.sessions.size}" }
         val delivered = deliverPendingShares(next)
         next = delivered.state
         val shares = delivered.effect
@@ -979,6 +993,7 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
             system = reduced.effect
         }
         val cancels = Effect.cancel(listOf(CancelID.Health, CancelID.Home, CancelID.SwitchTimeout))
+        if (sessionID == null) return Reduced(next, Effect.merge(cancels, shares, system))
         val opened = next.closingHomeCovers()
         return Reduced(opened, Effect.merge(cancels, shares, system, openSession(opened, sessionID)))
     }
@@ -1001,6 +1016,7 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
                 activeSessionIDs = previous.activeSessionIDs,
                 activeSessionParents = previous.activeSessionParents.takeIf { it.isNotEmpty() },
                 nextCursor = previous.sessionPages.older.next,
+                defaultDirectory = previous.defaultDirectory,
             )
             feeds[leftID] = OtherServerFeed(
                 server = previous.server,
@@ -1220,6 +1236,7 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
         val previous = next.home
         val keepsSettings = previous?.isSettingsShown == true && previous.switchingTo?.persistenceID == server.persistenceID
         val pairing = next.connectionAttempt?.pairing
+        val keepsDraft = next.connectionAttempt?.keepsDraft == true
         val reachability = previous?.serverReachability?.filterKeys { it != server.persistenceID }.orEmpty()
         val preservedFeeds = previous?.let { carriedOtherServerFeeds(it, server) }.orEmpty()
         // Server copies don't carry the first prompt an unnamed session is shown by; keep what this
@@ -1236,6 +1253,7 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
                         otherServerFeeds = preservedFeeds,
                     )
                 }
+                ?.let { if (keepsDraft && previous != null) it.keepingDraft(previous) else it }
                 ?.persistingSnapshot(dependency(HomeSnapshotDate).now()),
         )
         next = next.copy(

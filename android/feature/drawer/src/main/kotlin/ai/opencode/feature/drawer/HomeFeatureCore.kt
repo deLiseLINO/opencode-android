@@ -159,6 +159,8 @@ private fun HomeFeature.coreRoute(state: State, action: Action): Reduced<State, 
         } else {
             val delegate = if (note.reason == ServerSwitchNote.Reason.SignInFailed) {
                 HomeFeature.DelegateAction.PairServerRequested
+            } else if (note.keepsDraft) {
+                HomeFeature.DelegateAction.DraftServerTapped(note.server)
             } else {
                 HomeFeature.DelegateAction.ServerSwitchTapped(note.server)
             }

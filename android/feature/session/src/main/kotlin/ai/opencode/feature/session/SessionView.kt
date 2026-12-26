@@ -157,6 +157,8 @@ import kotlinx.coroutines.flow.map
  * @param onCatchUpOpen set while the session is a catch-up card: the title leaves Catch Up for the session.
  * @param hostedCall the call its root owns, on a pushed subagent (iOS `hostedCall`): its cards and
  *   bar show here, as the screen's own call would.
+ * @param draftServerPicker the server menu beside a draft's projects, while there's more than one server.
+ * @param isDraftSwitchingServer the draft is moving to another server, so Send waits.
  */
 @Composable
 fun SessionView(
@@ -168,6 +170,8 @@ fun SessionView(
     onBack: (() -> Unit)? = null,
     onCatchUpOpen: (() -> Unit)? = null,
     hostedCall: VoiceStoreOf? = null,
+    draftServerPicker: (@Composable () -> Unit)? = null,
+    isDraftSwitchingServer: Boolean = false,
     /** Inert Catch Up preview behind the active card: renders visible chrome/transcript only, without sheet/picker prewarms. */
     isInertPreview: Boolean = false,
 ) {
@@ -283,6 +287,8 @@ fun SessionView(
         composerHost.borrowedDrag = scrollEdgeBridge.borrowedDrag
         composerHost.isImportingAttachments = isImportingAttachments
         composerHost.isImportingImages = isImportingImages
+        composerHost.draftServerPicker = draftServerPicker
+        composerHost.isDraftSwitchingServer = isDraftSwitchingServer
         composerHost.importer = importer
         composerHost.headerHeight = headerHeight
         if (composerHost.pendingAttachmentsRow == null) composerHost.pendingAttachmentsRow = { expanded -> SessionPendingAttachments(store, expanded) }

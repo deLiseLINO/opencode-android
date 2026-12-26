@@ -33,6 +33,8 @@ import ai.opencode.core.experiments.ExperimentalFeature
 import ai.opencode.core.experiments.key
 import ai.opencode.core.sharing.shared
 import ai.opencode.feature.drawer.style.DrawerMetrics
+import ai.opencode.feature.drawer.switcher.DraftServerPicker
+import ai.opencode.feature.drawer.switcher.drawerTitleServers
 import ai.opencode.feature.voice.FloatingCallWindow
 import ai.opencode.feature.voice.VoiceRoutePreferences
 import ai.opencode.feature.voice.VoiceStoreOf
@@ -48,6 +50,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import kotlin.math.max
 import ai.opencode.server.OpenCodeServer
+import ai.opencode.server.ServerSharedKeys
 import androidx.compose.runtime.collectAsState
 import ai.opencode.feature.session.SessionFeature
 import ai.opencode.core.store.Reduced
@@ -66,6 +69,7 @@ import ai.opencode.server.model.OpenCodeSession
 import ai.opencode.server.model.OpenCodeTranscriptItem
 import androidx.compose.runtime.DisposableEffect
 import ai.opencode.feature.session.SessionView
+import ai.opencode.feature.session.isDraft
 import ai.opencode.feature.session.withRequestsConnectionIsAvailable
 import ai.opencode.feature.settings.HomeSettingsFeature
 import ai.opencode.feature.settings.LocalAppearanceTranscriptPreview
@@ -396,6 +400,10 @@ private fun HomeSessionStack(
     val listContext by remember(store) {
         store.states.map { it.sessionListContext(it.sessionDetail?.session) }.distinctUntilChanged()
     }.collectAsState(initial = store.state.sessionListContext(store.state.sessionDetail?.session))
+    val server by store.observe { it.server }
+    val savedServers by remember { shared(ServerSharedKeys.savedServers).flow }.collectAsState()
+    val draftServers = remember(server, savedServers) { drawerTitleServers(server, savedServers) }
+    val isSwitchingServer by store.observe { it.switchingTo != null && it.sessionDetail?.isDraft == true }
     // Pages drawn while they animate out, by their identity.
     val known = remember { HashMap<Int, StackEntry>() }
     for (entry in entries) known[entry.page.id] = entry
@@ -424,7 +432,18 @@ private fun HomeSessionStack(
                 listContext = listContext,
                 onBack = if (catchingUp) null else onRootBack,
                 onCatchUpOpen = if (catchingUp) onCatchUpOpen else null,
-                onConnectionAction = { action -> store.send(serverConnectionAction(action, store.state.server)) },
+                onConnectionAction = { action ->
+                    val note = store.state.draftSwitchNote
+                    store.send(
+                        when {
+                            note == null -> serverConnectionAction(action, store.state.server)
+                            action == ServerConnectionNotice.Action.editServer -> serverConnectionAction(action, note.server)
+                            else -> HomeFeature.Action.ServerSwitchNoteActionTapped
+                        },
+                    )
+                },
+                draftServerPicker = if (draftServers.size > 1) ({ DraftServerPicker(store, draftServers) }) else null,
+                isDraftSwitchingServer = isSwitchingServer,
             )
         },
     ) { page ->
@@ -473,7 +492,7 @@ internal fun HomeFeature.State.sessionListContext(session: OpenCodeSession?): Se
  * grace says nothing.
  */
 internal fun HomeFeature.State.serverConnectionNotice(): ServerConnectionNotice? =
-    ServerConnectionNotice(
+    draftSwitchNote?.connectionNotice ?: ServerConnectionNotice(
         status = connection.displayedStatus,
         credentialsRejected = credentialsRejected,
         errorMessage = connectionErrorMessage,

@@ -12,6 +12,7 @@ import ai.opencode.core.haptics.Haptic
 import ai.opencode.core.haptics.HapticsClient
 import ai.opencode.core.log.AppLog
 import ai.opencode.core.sharing.ExperimentalFeature
+import ai.opencode.core.sharing.shared
 import ai.opencode.core.store.Effect
 import ai.opencode.core.store.Reduced
 import ai.opencode.core.store.cancellable
@@ -31,6 +32,7 @@ import ai.opencode.feature.system.notifications.SessionNotificationsClient
 import ai.opencode.feature.system.share.ShareInboxClient
 import ai.opencode.server.OpenCodeClient
 import ai.opencode.server.OpenCodeClientError
+import ai.opencode.server.ServerSharedKeys
 import ai.opencode.server.model.OpenCodeSession
 import ai.opencode.server.model.OpenCodeTranscriptItem
 import kotlin.time.Duration.Companion.seconds
@@ -139,11 +141,15 @@ internal fun HomeFeature.reduceDrawer(state: State, action: Action): HomeReduced
         }
 
         Action.NewSessionTapped -> {
-            // A draft is local; the server is only needed on first send. Only a confirmed outage blocks it.
-            if (state.connectionStatus == HomeConnectionFeature.State.ConnectionStatus.disconnected) return Reduced(state)
+            // A draft is local; the server is only needed on first send. Only a confirmed outage blocks it,
+            // unless the draft can move to another server.
+            val current = state.server.persistenceID
+            if (state.connectionStatus == HomeConnectionFeature.State.ConnectionStatus.disconnected &&
+                shared(ServerSharedKeys.savedServers).value.none { it.persistenceID != current }
+            ) return Reduced(state)
             val listsOwnProject = dependency(ExperimentalFeatures)(ExperimentalFeature.sessionList) && state.drawerProjectServer == null
             val project = if (listsOwnProject) state.drawerProject else null
-            return Reduced(state.leavingCatchUp().openingDraft(directory = project?.directory, reason = "you tapped New Session"))
+            return Reduced(state.copy(serverSwitchNote = null).leavingCatchUp().openingDraft(directory = project?.directory, reason = "you tapped New Session"))
         }
 
         is Action.NewSessionInProjectTapped -> {

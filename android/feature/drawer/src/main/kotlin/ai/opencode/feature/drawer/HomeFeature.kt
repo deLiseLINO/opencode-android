@@ -645,6 +645,8 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
     sealed interface DelegateAction {
         /** Connects to another saved server. */
         data class ServerSwitchTapped(val server: OpenCodeServer) : DelegateAction
+        /** Moves the new session's draft on screen to another saved server. */
+        data class DraftServerTapped(val server: OpenCodeServer) : DelegateAction
         /** Session List Options: a session of another saved server, which opens once that server connects. */
         data class SessionOnServerTapped(val server: OpenCodeServer, val sessionID: String) : DelegateAction
         /** Renames a saved server in place, without reconnecting (Home also takes the name). */

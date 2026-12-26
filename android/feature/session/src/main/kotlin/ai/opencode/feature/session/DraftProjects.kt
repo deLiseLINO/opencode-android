@@ -62,6 +62,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -72,6 +73,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -186,6 +188,7 @@ fun ProjectHeaderSubtitle(
  * @param isComposing the composer has text or attachments.
  * @param onPick `.projectPicked(project)`.
  * @param onAll opens the Project sheet (`.projectButtonTapped`).
+ * @param trailing stands at the end of the bottom row, folded or not.
  */
 @Composable
 fun DraftProjectList(
@@ -196,8 +199,11 @@ fun DraftProjectList(
     onPick: (OpenCodeProject) -> Unit,
     onAll: () -> Unit,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val reducedMotion = rememberReduceMotion()
+    var trailingWidth by remember { mutableIntStateOf(0) }
+    val trailingInset = if (trailing == null) 0.dp else with(LocalDensity.current) { trailingWidth.toDp() }
     var order by remember { mutableStateOf(DraftProjectOrder()) }
     val visible = order.update(projects, chosen, identity)
     SideEffect { if (visible != order) order = visible }
@@ -229,62 +235,69 @@ fun DraftProjectList(
         animationSpec = if (isComposing) snap() else Motion.layout.animation(reduceMotion = reducedMotion),
         label = "draftProjectHighlightAlpha",
     )
-    AnimatedContent(
-        targetState = reducedMotion && isComposing,
-        transitionSpec = { fadeIn(Motion.reduced.animation(reduceMotion = true)) togetherWith fadeOut(Motion.reduced.animation(reduceMotion = true)) },
-        label = "draftProjectsReduced",
-        modifier = modifier.testTag("draft-projects"),
-    ) { onlyKept ->
-        DraftProjectStack(
-            folded = if (isComposing) kept else null,
-            fold = if (onlyKept) 1f else fold,
-            // Under Reduce Motion the highlight cross-fades in place on its row instead.
-            highlightIndex = if (reducedMotion) null else { { highlightIndex.value } },
-            highlight = {
-                Box(
-                    Modifier
-                        .alpha(highlightAlpha)
-                        .background(OpenCodeTheme.colors.text.copy(alpha = 0.06f), RoundedCornerShape(8.dp)),
-                )
-            },
-        ) {
-            shown.forEachIndexed { index, project ->
-                val rowIsChosen = index == chosenIndex
-                if (!onlyKept || index == kept) {
-                    DraftProjectFade(isHidden = isComposing && index != kept, reducedMotion = reducedMotion) { hidden ->
+    Box(modifier) {
+        AnimatedContent(
+            targetState = reducedMotion && isComposing,
+            transitionSpec = { fadeIn(Motion.reduced.animation(reduceMotion = true)) togetherWith fadeOut(Motion.reduced.animation(reduceMotion = true)) },
+            label = "draftProjectsReduced",
+            modifier = Modifier.testTag("draft-projects"),
+        ) { onlyKept ->
+            DraftProjectStack(
+                folded = if (isComposing) kept else null,
+                fold = if (onlyKept) 1f else fold,
+                // Under Reduce Motion the highlight cross-fades in place on its row instead.
+                highlightIndex = if (reducedMotion) null else { { highlightIndex.value } },
+                highlight = {
+                    Box(
+                        Modifier
+                            .alpha(highlightAlpha)
+                            .background(OpenCodeTheme.colors.text.copy(alpha = 0.06f), RoundedCornerShape(8.dp)),
+                    )
+                },
+            ) {
+                shown.forEachIndexed { index, project ->
+                    val rowIsChosen = index == chosenIndex
+                    if (!onlyKept || index == kept) {
+                        DraftProjectFade(isHidden = isComposing && index != kept, reducedMotion = reducedMotion) { hidden ->
+                            DraftProjectRow(
+                                title = project.name,
+                                symbol = if (rowIsChosen) SFSymbol.FolderFill else SFSymbol.Folder,
+                                chosen = rowIsChosen,
+                                ownHighlight = reducedMotion,
+                                iconWidth = iconWidth,
+                                hint = if (isComposing) stringResource(R.string.session_draft_project_choose_label) else null,
+                                onClick = { if (isComposing) onAll() else onPick(project) },
+                                tag = "draft-project-row",
+                                takesTouches = !hidden,
+                                endInset = if (isComposing && index == kept) trailingInset else 0.dp,
+                            )
+                        }
+                    } else {
+                        Box(Modifier)
+                    }
+                }
+                if (!onlyKept || kept == shown.size) {
+                    DraftProjectFade(isHidden = isComposing && kept != shown.size, reducedMotion = reducedMotion) { hidden ->
                         DraftProjectRow(
-                            title = project.name,
-                            symbol = if (rowIsChosen) SFSymbol.FolderFill else SFSymbol.Folder,
-                            chosen = rowIsChosen,
+                            title = if (shown.isEmpty()) stringResource(R.string.session_project_choose_folder) else stringResource(R.string.session_project_all_projects),
+                            symbol = if (shown.isEmpty()) SFSymbol.FolderBadgePlus else SFSymbol.Magnifyingglass,
+                            chosen = false,
                             ownHighlight = reducedMotion,
                             iconWidth = iconWidth,
-                            hint = if (isComposing) stringResource(R.string.session_draft_project_choose_label) else null,
-                            onClick = { if (isComposing) onAll() else onPick(project) },
-                            tag = "draft-project-row",
+                            hint = null,
+                            onClick = onAll,
+                            tag = "draft-projects-all",
                             takesTouches = !hidden,
+                            endInset = trailingInset,
                         )
                     }
                 } else {
                     Box(Modifier)
                 }
             }
-            if (!onlyKept || kept == shown.size) {
-                DraftProjectFade(isHidden = isComposing && kept != shown.size, reducedMotion = reducedMotion) { hidden ->
-                    DraftProjectRow(
-                        title = if (shown.isEmpty()) stringResource(R.string.session_project_choose_folder) else stringResource(R.string.session_project_all_projects),
-                        symbol = if (shown.isEmpty()) SFSymbol.FolderBadgePlus else SFSymbol.Magnifyingglass,
-                        chosen = false,
-                        ownHighlight = reducedMotion,
-                        iconWidth = iconWidth,
-                        hint = null,
-                        onClick = onAll,
-                        tag = "draft-projects-all",
-                        takesTouches = !hidden,
-                    )
-                }
-            } else {
-                Box(Modifier)
-            }
+        }
+        if (trailing != null) {
+            Box(Modifier.align(Alignment.BottomEnd).onSizeChanged { trailingWidth = it.width }) { trailing() }
         }
     }
 }
@@ -303,6 +316,7 @@ private fun DraftProjectRow(
     onClick: () -> Unit,
     tag: String,
     takesTouches: Boolean,
+    endInset: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     // Reduce Motion: the row's own highlight cross-fades in place.
     val highlight by animateFloatAsState(if (chosen && ownHighlight) 1f else 0f, Motion.reduced.animation(reduceMotion = true), label = "draftProjectHighlight")
@@ -315,7 +329,7 @@ private fun DraftProjectRow(
             // A hidden row has no pointer node at all: a disabled one would still be hit and end
             // the search, eating taps meant for the chosen row folded under it.
             .then(if (takesTouches) Modifier.clickable(role = Role.Button, onClickLabel = hint, onClick = onClick) else Modifier)
-            .padding(start = 17.dp, end = 16.dp)
+            .padding(start = 17.dp, end = maxOf(16.dp, endInset))
             .testTag(tag)
             .clearAndSetSemantics {
                 // `selected` would make the row checkable, and TalkBack would offer "double-tap to

@@ -10,6 +10,7 @@
     <string name="session_background_work_show_shell_label">Ausgabe der Shell anzeigen</string>
     <!-- Goal capsule and panel -->
     <string name="session_goal_show_label">Ziel anzeigen</string>
+    <string name="session_goal_capsule">Ziel</string>
     <string name="session_goal_following">Ziel wird verfolgt</string>
     <string name="session_goal_paused">Ziel pausiert</string>
     <string name="session_goal_reached">Ziel erreicht</string>
@@ -77,6 +78,7 @@
     <string name="session_unread">Ungelesen</string>
     <string name="session_mute">Stummschalten</string>
     <string name="session_muted">Stummgeschaltet</string>
+    <string name="session_open_at_launch">Beim Start öffnen</string>
     <string name="session_compact">Komprimieren</string>
     <string name="session_fork">Abzweigen</string>
     <string name="session_toggle_on_description">Ein</string>
@@ -223,6 +225,10 @@
         <item quantity="one">%1$d Skript</item>
         <item quantity="other">%1$d Skripte</item>
     </plurals>
+    <plurals name="session_background_work_total_count">
+        <item quantity="one">%1$d im Hintergrund</item>
+        <item quantity="other">%1$d im Hintergrund</item>
+    </plurals>
     <string name="session_background_work_summary">%1$s · %2$s</string>
     <string name="session_background_work_elapsed_seconds">%1$d s</string>
     <string name="session_background_work_elapsed_minutes">%1$d min %2$s s</string>
@@ -270,6 +276,7 @@
     <string name="session_undo_message_failed">Nachricht konnte nicht rückgängig gemacht werden: %1$s</string>
     <string name="session_revert_failed">Zurücksetzen fehlgeschlagen</string>
     <string name="session_revert_failed_details">Zurücksetzen fehlgeschlagen: %1$s</string>
+    <string name="session_request_reply_refused">Der Server hat diese Antwort abgelehnt</string>
 
     <!-- Session sheet errors -->
     <string name="session_sheet_rename_failed_title">Sitzung konnte nicht umbenannt werden</string>

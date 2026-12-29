@@ -10,6 +10,7 @@
     <string name="session_background_work_show_shell_label">ສະແດງຜົນລັບຂອງ shell</string>
     <!-- Goal capsule and panel -->
     <string name="session_goal_show_label">ສະແດງເປົ້າໝາຍ</string>
+    <string name="session_goal_capsule">ເປົ້າໝາຍ</string>
     <string name="session_goal_following">ກຳລັງເຮັດຕາມເປົ້າໝາຍ</string>
     <string name="session_goal_paused">ຢຸດເປົ້າໝາຍຊົ່ວຄາວແລ້ວ</string>
     <string name="session_goal_reached">ບັນລຸເປົ້າໝາຍແລ້ວ</string>
@@ -77,6 +78,7 @@
     <string name="session_unread">ຍັງບໍ່ອ່ານ</string>
     <string name="session_mute">ປິດສຽງ</string>
     <string name="session_muted">ປິດສຽງໄວ້</string>
+    <string name="session_open_at_launch">ເປີດຕອນເປີດແອັບ</string>
     <string name="session_compact">ກະທັດຮັດ</string>
     <string name="session_fork">ແຍກເຊດຊັນ</string>
     <string name="session_toggle_on_description">ເປີດ</string>
@@ -215,6 +217,9 @@
     <plurals name="session_background_work_script_count">
         <item quantity="other">%1$d ສະຄຣິບ</item>
     </plurals>
+    <plurals name="session_background_work_total_count">
+        <item quantity="other">%1$d ວຽກເບື້ອງຫຼັງ</item>
+    </plurals>
     <string name="session_background_work_summary">%1$s · %2$s</string>
     <string name="session_background_work_elapsed_seconds">%1$d ວິ.</string>
     <string name="session_background_work_elapsed_minutes">%1$d ນທ. %2$s ວິ.</string>
@@ -262,6 +267,7 @@
     <string name="session_undo_message_failed">ຍົກເລີກຂໍ້ຄວາມບໍ່ໄດ້: %1$s</string>
     <string name="session_revert_failed">ກັບຄືນບໍ່ໄດ້</string>
     <string name="session_revert_failed_details">ກັບຄືນບໍ່ໄດ້: %1$s</string>
+    <string name="session_request_reply_refused">ເຊີບເວີປະຕິເສດຄຳຕອບນີ້</string>
 
     <!-- Session sheet errors -->
     <string name="session_sheet_rename_failed_title">ປ່ຽນຊື່ເຊດຊັນບໍ່ໄດ້</string>

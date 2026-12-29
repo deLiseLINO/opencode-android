@@ -11,6 +11,7 @@
     <string name="session_background_work_show_shell_label">نمایش خروجی پوسته</string>
     <!-- Goal capsule and panel -->
     <string name="session_goal_show_label">نمایش هدف</string>
+    <string name="session_goal_capsule">هدف</string>
     <string name="session_goal_following">در حال پیگیری هدف</string>
     <string name="session_goal_paused">هدف در حالت مکث</string>
     <string name="session_goal_reached">هدف محقق شد</string>
@@ -78,6 +79,7 @@
     <string name="session_unread">خوانده‌نشده</string>
     <string name="session_mute">بی‌صدا کردن</string>
     <string name="session_muted">بی‌صدا</string>
+    <string name="session_open_at_launch">باز کردن هنگام اجرا</string>
     <string name="session_compact">فشرده‌سازی</string>
     <string name="session_fork">ایجاد انشعاب</string>
     <string name="session_toggle_on_description">روشن</string>
@@ -223,6 +225,10 @@
         <item quantity="one">%1$d اسکریپت</item>
         <item quantity="other">%1$d اسکریپت</item>
     </plurals>
+    <plurals name="session_background_work_total_count">
+        <item quantity="one">%1$d در پس‌زمینه</item>
+        <item quantity="other">%1$d در پس‌زمینه</item>
+    </plurals>
     <string name="session_background_work_summary">%1$s · %2$s</string>
     <string name="session_background_work_elapsed_seconds">%1$d ثانیه</string>
     <string name="session_background_work_elapsed_minutes">%1$d دقیقه %2$s ثانیه</string>
@@ -270,6 +276,7 @@
     <string name="session_undo_message_failed">واگرد پیام ممکن نشد: %1$s</string>
     <string name="session_revert_failed">بازگردانی ممکن نشد</string>
     <string name="session_revert_failed_details">بازگردانی ممکن نشد: %1$s</string>
+    <string name="session_request_reply_refused">سرور این پاسخ را رد کرد</string>
 
     <!-- Session sheet errors -->
     <string name="session_sheet_rename_failed_title">تغییر نام جلسه ممکن نشد</string>

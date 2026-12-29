@@ -10,6 +10,7 @@
     <string name="session_background_work_show_shell_label">셸 출력 보기</string>
     <!-- Goal capsule and panel -->
     <string name="session_goal_show_label">목표 보기</string>
+    <string name="session_goal_capsule">목표</string>
     <string name="session_goal_following">목표 진행 중</string>
     <string name="session_goal_paused">목표 일시 정지됨</string>
     <string name="session_goal_reached">목표 달성</string>
@@ -77,6 +78,7 @@
     <string name="session_unread">읽지 않음</string>
     <string name="session_mute">알림 끄기</string>
     <string name="session_muted">알림 꺼짐</string>
+    <string name="session_open_at_launch">시작 시 열기</string>
     <string name="session_compact">콤팩트</string>
     <string name="session_fork">분기</string>
     <string name="session_toggle_on_description">켜기</string>
@@ -215,6 +217,9 @@
     <plurals name="session_background_work_script_count">
         <item quantity="other">스크립트 %1$d개</item>
     </plurals>
+    <plurals name="session_background_work_total_count">
+        <item quantity="other">백그라운드 %1$d개</item>
+    </plurals>
     <string name="session_background_work_summary">%1$s · %2$s</string>
     <string name="session_background_work_elapsed_seconds">%1$d초</string>
     <string name="session_background_work_elapsed_minutes">%1$d분 %2$s초</string>
@@ -262,6 +267,7 @@
     <string name="session_undo_message_failed">메시지를 실행 취소할 수 없어요: %1$s</string>
     <string name="session_revert_failed">되돌릴 수 없어요</string>
     <string name="session_revert_failed_details">되돌릴 수 없어요: %1$s</string>
+    <string name="session_request_reply_refused">서버가 이 응답을 거부했어요</string>
 
     <!-- Session sheet errors -->
     <string name="session_sheet_rename_failed_title">세션 이름을 바꿀 수 없어요</string>

@@ -34,6 +34,7 @@ internal fun HomeFeature.core(state: State, action: Action): Reduced<State, Acti
     var s = reduced.state.absorbingSharedDrafts().followingInboxHome(state, action)
     val persists = when (action) {
         is Action.SnapshotRefreshed, is Action.DefaultDirectoryLoaded, is Action.DeleteSessionConfirmed, is Action.DeleteSessionResponse,
+        is Action.RenameSessionResponse,
         Action.TranscriptCacheFlushRequested -> true
         is Action.ServerEvent -> action.event is OpenCodeServerEvent.SessionRenamed ||
             action.event is OpenCodeServerEvent.SessionDeleted ||
@@ -234,6 +235,7 @@ private fun HomeFeature.coreRoute(state: State, action: Action): Reduced<State, 
     is Action.NewSessionInProjectTapped,
     is Action.ToggleMute,
     is Action.ToggleHidden,
+    is Action.ToggleOpenAtLaunch,
     is Action.MovePinUp,
     is Action.MovePinDown,
     is Action.DrawerPinZoneCrossed,
@@ -246,6 +248,11 @@ private fun HomeFeature.coreRoute(state: State, action: Action): Reduced<State, 
     Action.DeleteSessionConfirmed,
     is Action.DeleteSessionResponse,
     Action.ClearDeletionError,
+    is Action.RenameSessionTapped,
+    is Action.RenameDraftChanged,
+    Action.RenameSessionCancelled,
+    Action.RenameSessionSubmitted,
+    is Action.RenameSessionResponse,
     is Action.MarkRead,
     is Action.MarkUnread,
     is Action.ViewAcknowledged,

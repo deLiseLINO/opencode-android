@@ -11,6 +11,7 @@
     <string name="session_background_work_show_shell_label">إظهار مخرجات Shell</string>
     <!-- Goal capsule and panel -->
     <string name="session_goal_show_label">إظهار الهدف</string>
+    <string name="session_goal_capsule">الهدف</string>
     <string name="session_goal_following">متابعة الهدف</string>
     <string name="session_goal_paused">الهدف متوقف مؤقتًا</string>
     <string name="session_goal_reached">تم تحقيق الهدف</string>
@@ -78,6 +79,7 @@
     <string name="session_unread">غير مقروءة</string>
     <string name="session_mute">كتم</string>
     <string name="session_muted">مكتومة</string>
+    <string name="session_open_at_launch">فتح عند بدء التشغيل</string>
     <string name="session_compact">إيجاز</string>
     <string name="session_fork">تفريع</string>
     <string name="session_toggle_on_description">تشغيل</string>
@@ -255,6 +257,14 @@
         <item quantity="many">%1$d نصًا برمجيًا</item>
         <item quantity="other">%1$d نص برمجي</item>
     </plurals>
+    <plurals name="session_background_work_total_count">
+        <item quantity="zero">%1$d في الخلفية</item>
+        <item quantity="one">%1$d في الخلفية</item>
+        <item quantity="two">%1$d في الخلفية</item>
+        <item quantity="few">%1$d في الخلفية</item>
+        <item quantity="many">%1$d في الخلفية</item>
+        <item quantity="other">%1$d في الخلفية</item>
+    </plurals>
     <string name="session_background_work_summary">%1$s · %2$s</string>
     <string name="session_background_work_elapsed_seconds">%1$d ث</string>
     <string name="session_background_work_elapsed_minutes">%1$d د %2$s ث</string>
@@ -302,6 +312,7 @@
     <string name="session_undo_message_failed">تعذّر التراجع عن الرسالة: %1$s</string>
     <string name="session_revert_failed">تعذّر التراجع</string>
     <string name="session_revert_failed_details">تعذّر التراجع: %1$s</string>
+    <string name="session_request_reply_refused">رفض الخادم هذا الرد</string>
 
     <!-- Session sheet errors -->
     <string name="session_sheet_rename_failed_title">تعذّرت إعادة تسمية الجلسة</string>

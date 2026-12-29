@@ -11,6 +11,7 @@
     <string name="session_background_work_show_shell_label">ޝެލްގެ އައުޓްޕުޓް ދައްކާ</string>
     <!-- Goal capsule and panel -->
     <string name="session_goal_show_label">ލަނޑުދަނޑި ދައްކާ</string>
+    <string name="session_goal_capsule">ލަނޑުދަނޑި</string>
     <string name="session_goal_following">ލަނޑުދަނޑިއަށް ތަބާވަމުން</string>
     <string name="session_goal_paused">ލަނޑުދަނޑި ޕޯޒްކޮށްފައި</string>
     <string name="session_goal_reached">ލަނޑުދަނޑި ހާސިލުވެއްޖެ</string>
@@ -78,6 +79,7 @@
     <string name="session_unread">ނުކިޔާ</string>
     <string name="session_mute">މިއުޓް ކުރާ</string>
     <string name="session_muted">މިއުޓްކޮށްފައި</string>
+    <string name="session_open_at_launch">ފެށޭއިރު ހުޅުވުން</string>
     <string name="session_compact">ކުރުކުރާ</string>
     <string name="session_fork">ފޯކް ކުރާ</string>
     <string name="session_toggle_on_description">އޮން</string>
@@ -223,6 +225,10 @@
         <item quantity="one">%1$d ސްކްރިޕްޓް</item>
         <item quantity="other">%1$d ސްކްރިޕްޓް</item>
     </plurals>
+    <plurals name="session_background_work_total_count">
+        <item quantity="one">%1$d ބެކްގްރައުންޑް</item>
+        <item quantity="other">%1$d ބެކްގްރައުންޑް</item>
+    </plurals>
     <string name="session_background_work_summary">%1$s · %2$s</string>
     <string name="session_background_work_elapsed_seconds">%1$d ސިކުންތު</string>
     <string name="session_background_work_elapsed_minutes">%1$d މިނެޓް %2$s ސިކުންތު</string>
@@ -270,6 +276,7 @@
     <string name="session_undo_message_failed">މެސެޖް އަންޑޯ ނުކުރެވުނު: %1$s</string>
     <string name="session_revert_failed">އަނބުރާ ބަދަލު ނުކުރެވުނު</string>
     <string name="session_revert_failed_details">އަނބުރާ ބަދަލު ނުކުރެވުނު: %1$s</string>
+    <string name="session_request_reply_refused">ސަރވަރުން މި ޖަވާބު ގަބޫލެއް ނުކުރި</string>
 
     <!-- Session sheet errors -->
     <string name="session_sheet_rename_failed_title">ސެޝަންގެ ނަން ބަދަލު ނުކުރެވުނު</string>

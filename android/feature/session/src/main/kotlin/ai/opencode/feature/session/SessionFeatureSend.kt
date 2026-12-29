@@ -605,7 +605,7 @@ internal fun SessionFeature.submit(
     next = settled.noteOwnSend()
     // The composer's model as it is now, even for a retry: a pick made since the send failed goes with it.
     val model = next.sendModel
-    val agent = if (next.agentSelection.isEnabled.value) next.sendAgent else null
+    val agent = next.waitingAgent
     // Every send before the session exists goes to the one its first send creates.
     val lane: PromptOutbox.Lane
     val current = next.session
@@ -701,7 +701,8 @@ internal fun releaseAutoBackgroundClaim(messageID: String, state: State): State 
 /** A pick waits for the next send. A draft's model goes with every send until its session exists (`sendModel`). */
 internal fun pick(model: OpenCodeModelRef, state: State): State {
     val next = state.copy(currentModel = model)
-    return if (next.session != null) next.copy(pendingModel = model) else next
+    if (next.session != null) return next.copy(pendingModel = model)
+    return next.copy(agentSelection = next.agentSelection.copy(automaticModel = null))
 }
 
 /**

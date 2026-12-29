@@ -10,6 +10,7 @@
     <string name="session_background_work_show_shell_label">显示 Shell 输出</string>
     <!-- Goal capsule and panel -->
     <string name="session_goal_show_label">显示目标</string>
+    <string name="session_goal_capsule">目标</string>
     <string name="session_goal_following">目标进行中</string>
     <string name="session_goal_paused">目标已暂停</string>
     <string name="session_goal_reached">目标已达成</string>
@@ -77,6 +78,7 @@
     <string name="session_unread">未读</string>
     <string name="session_mute">静音</string>
     <string name="session_muted">已静音</string>
+    <string name="session_open_at_launch">启动时打开</string>
     <string name="session_compact">压缩会话</string>
     <string name="session_fork">创建分支会话</string>
     <string name="session_toggle_on_description">开启</string>
@@ -215,6 +217,9 @@
     <plurals name="session_background_work_script_count">
         <item quantity="other">%1$d 个脚本</item>
     </plurals>
+    <plurals name="session_background_work_total_count">
+        <item quantity="other">%1$d 项后台任务</item>
+    </plurals>
     <string name="session_background_work_summary">%1$s · %2$s</string>
     <string name="session_background_work_elapsed_seconds">%1$d秒</string>
     <string name="session_background_work_elapsed_minutes">%1$d分%2$s秒</string>
@@ -262,6 +267,7 @@
     <string name="session_undo_message_failed">无法撤销消息：%1$s</string>
     <string name="session_revert_failed">无法撤销</string>
     <string name="session_revert_failed_details">无法撤销：%1$s</string>
+    <string name="session_request_reply_refused">服务器拒绝了此回复</string>
 
     <!-- Session sheet errors -->
     <string name="session_sheet_rename_failed_title">无法重命名会话</string>

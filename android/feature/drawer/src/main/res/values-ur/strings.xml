@@ -50,13 +50,24 @@
 
     <!-- Section headers, shortcut rows and list footer -->
     <string name="drawer_section_pinned">پن شدہ</string>
-    <string name="drawer_section_recents">حالیہ</string>
-    <string name="drawer_section_open">کھلے ہوئے</string>
-    <string name="drawer_section_today">آج</string>
-    <string name="drawer_section_older">پرانا</string>
-    <string name="drawer_show_all">سب دکھائیں</string>
-    <string name="drawer_all_projects">تمام پروجیکٹس</string>
+    <string name="drawer_section_recent">حالیہ</string>
+    <string name="drawer_section_unread">نہ پڑھے گئے</string>
+    <string name="drawer_section_running">جاری</string>
+    <string name="drawer_section_projects">پروجیکٹس</string>
+    <string name="drawer_section_collapsed_state">سمٹا ہوا</string>
+    <string name="drawer_section_expanded_state">پھیلا ہوا</string>
+    <plurals name="drawer_show_more">
+        <item quantity="one">مزید %1$d دکھائیں</item>
+        <item quantity="other">مزید %1$d دکھائیں</item>
+    </plurals>
     <string name="drawer_new_session_in_project">%1$s میں نیا سیشن</string>
+    <string name="drawer_list_options">فہرست کے اختیارات</string>
+    <string name="drawer_list_options_group_by">گروپ بندی</string>
+    <string name="drawer_list_options_show">دکھائیں</string>
+    <string name="drawer_list_options_time">وقت</string>
+    <string name="drawer_list_options_project_subtitle">پروجیکٹ کے مطابق گروپ ہونے پر پوشیدہ</string>
+    <string name="drawer_list_options_count">سیشنز کی تعداد</string>
+    <string name="drawer_list_options_count_subtitle">سمٹے ہوئے سیکشنز پر</string>
     <plurals name="drawer_catch_up_session_count">
         <item quantity="one">%1$d سیشن</item>
         <item quantity="other">%1$d سیشنز</item>
@@ -84,11 +95,6 @@
         <item quantity="other">%1$d سیشنز حذف کریں؟</item>
     </plurals>
     <string name="drawer_delete_sessions_message">اس سے یہ تمام کلائنٹس کے لیے سرور سے ہٹ جائیں گے۔</string>
-
-    <!-- Inbox Sidebar -->
-    <string name="drawer_inbox_needs_input">آپ کا ان پٹ درکار ہے</string>
-    <string name="drawer_inbox_working">کام جاری ہے</string>
-    <string name="drawer_inbox_unread">نہ پڑھے گئے</string>
 
     <!-- Drawer button -->
     <string name="drawer_button_open_sessions_description">سیشنز کھولیں</string>

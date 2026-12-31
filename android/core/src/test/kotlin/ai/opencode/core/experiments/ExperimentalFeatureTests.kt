@@ -101,7 +101,7 @@ class ExperimentalFeatureTests {
         )
         assertEquals(
             listOf(
-                ExperimentalFeature.inboxSidebar, ExperimentalFeature.inboxHome, ExperimentalFeature.sessionList,
+                ExperimentalFeature.inboxHome,
                 ExperimentalFeature.sessionLiveActivity,
                 ExperimentalFeature.soundEffects, ExperimentalFeature.serverAddressLinks,
             ),
@@ -120,10 +120,12 @@ class ExperimentalFeatureTests {
             "floating-call", "call-tray", "image-link-previews", "living-orb", "new-messages-divider",
             "open-links-from-calls", "audio-in-calls", "server-details", "server-voice", "one-picker",
             "model-picker", "new-model-picker", "custom-model-picker",
+            "inbox-sidebar", "session-list",
         )
         val leftovers = listOf(
             "experimental-all-saved-living-orb", "experimental-all-skip-image-link-previews", "experimental-all-saved-server-voice",
-            "experimental-all-saved-one-picker", "call-style-migrated-living-orb", "call-style-migrated-orb-default",
+            "experimental-all-saved-one-picker", "experimental-all-saved-session-list", "experimental-all-skip-inbox-sidebar",
+            "call-style-migrated-living-orb", "call-style-migrated-orb-default",
         )
         withFreshStorage {
             val defaults = dependency(SharedStore)
@@ -146,6 +148,22 @@ class ExperimentalFeatureTests {
             }
             assertTrue("Live experiments keep their switch", defaults.bool("experimental-in-app-browser"))
         }
+    }
+
+    @Test
+    fun sessionListDefaultsMatchDesktopAndLegacyDateFallsBack() {
+        val bytes = InMemorySharedBytes()
+        val store = SharedStore(bytes)
+        assertEquals(ai.opencode.core.sharing.SessionListGrouping.None, store.reference(SharedKeys.sessionListGrouping).value)
+        assertFalse(store.reference(SharedKeys.sessionListShowsTime).value)
+        assertFalse(store.reference(SharedKeys.sessionListShowsProject).value)
+        assertTrue(store.reference(SharedKeys.sessionListShowsCount).value)
+        assertTrue(store.reference(SharedKeys.sessionListCollapsedSections).value.isEmpty())
+
+        val legacyBytes = InMemorySharedBytes()
+        legacyBytes.write(SharedStorageKind.AppStorage, SharedKeys.sessionListGrouping.id, "\"date\"".encodeToByteArray())
+        val legacyStore = SharedStore(legacyBytes)
+        assertEquals(ai.opencode.core.sharing.SessionListGrouping.None, legacyStore.reference(SharedKeys.sessionListGrouping).value)
     }
 
     @Test

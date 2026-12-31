@@ -1,17 +1,15 @@
 package ai.opencode.feature.drawer
 
-import ai.opencode.core.experiments.ExperimentalFeatures
 import ai.opencode.core.log.CallTrigger
 import ai.opencode.core.dependencies.Clock
 import ai.opencode.core.dependencies.DateClient
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.diagnostics.LabMarks
 import ai.opencode.core.diagnostics.PerfTimeline
-import ai.opencode.core.experiments.key
 import ai.opencode.core.haptics.Haptic
 import ai.opencode.core.haptics.HapticsClient
 import ai.opencode.core.log.AppLog
-import ai.opencode.core.sharing.ExperimentalFeature
+import ai.opencode.core.sharing.SharedKeys
 import ai.opencode.core.sharing.shared
 import ai.opencode.core.store.Effect
 import ai.opencode.core.store.Reduced
@@ -31,8 +29,8 @@ import ai.opencode.feature.system.SystemAction
 import ai.opencode.feature.system.notifications.SessionNotificationsClient
 import ai.opencode.feature.system.share.ShareInboxClient
 import ai.opencode.server.OpenCodeClient
-import ai.opencode.server.OpenCodeClientError
 import ai.opencode.server.ServerSharedKeys
+import ai.opencode.server.OpenCodeClientError
 import ai.opencode.server.model.OpenCodeSession
 import ai.opencode.server.model.OpenCodeTranscriptItem
 import kotlin.time.Duration.Companion.seconds
@@ -147,9 +145,7 @@ internal fun HomeFeature.reduceDrawer(state: State, action: Action): HomeReduced
             if (state.connectionStatus == HomeConnectionFeature.State.ConnectionStatus.disconnected &&
                 shared(ServerSharedKeys.savedServers).value.none { it.persistenceID != current }
             ) return Reduced(state)
-            val listsOwnProject = dependency(ExperimentalFeatures)(ExperimentalFeature.sessionList) && state.drawerProjectServer == null
-            val project = if (listsOwnProject) state.drawerProject else null
-            return Reduced(state.copy(serverSwitchNote = null).leavingCatchUp().openingDraft(directory = project?.directory, reason = "you tapped New Session"))
+            return Reduced(state.copy(serverSwitchNote = null).leavingCatchUp().openingDraft(directory = null, reason = "you tapped New Session"))
         }
 
         is Action.NewSessionInProjectTapped -> {
@@ -157,16 +153,35 @@ internal fun HomeFeature.reduceDrawer(state: State, action: Action): HomeReduced
             return Reduced(state.leavingCatchUp().openingDraft(directory = action.directory, reason = "you tapped a project's New Session"))
         }
 
-        is Action.DrawerProjectChanged ->
-            return Reduced(state.copy(drawerProject = action.project, drawerProjectServer = action.server))
-
-        is Action.OpenSessionClosed -> {
-            val key = action.server.persistenceID + "|" + action.sessionID
-            return Reduced(state.updatingOpenSessionKeys { keys -> keys.filterNot { it == key } })
+        is Action.SessionListGroupingChanged -> {
+            val key = shared(SharedKeys.sessionListGrouping)
+            if (key.value != action.grouping) {
+                key.set(action.grouping)
+                haptics.play(Haptic.selection)
+            }
+            return Reduced(state)
         }
 
-        is Action.OtherServerSnapshotLoaded -> {
-            cachingOtherServerSnapshot(state, action.server, action.snapshot)
+        is Action.SessionListShowsTimeChanged -> {
+            shared(SharedKeys.sessionListShowsTime).set(action.on)
+            return Reduced(state)
+        }
+
+        is Action.SessionListShowsProjectChanged -> {
+            shared(SharedKeys.sessionListShowsProject).set(action.on)
+            return Reduced(state)
+        }
+
+        is Action.SessionListShowsCountChanged -> {
+            shared(SharedKeys.sessionListShowsCount).set(action.on)
+            return Reduced(state)
+        }
+
+        is Action.SessionListSectionToggled -> {
+            haptics.play(Haptic.selection)
+            shared(SharedKeys.sessionListCollapsedSections).update { collapsed ->
+                if (action.sectionID in collapsed) collapsed - action.sectionID else collapsed + action.sectionID
+            }
             return Reduced(state)
         }
 
@@ -575,7 +590,6 @@ internal fun HomeFeature.openViewedSession(
     reason: String = "you opened it",
 ): HomeReduced {
     var s = state.updatingLastViewedSessionIDs { it + (state.server.persistenceID to session.id) }
-        .notingSessionOpened(session)
         .markingReadLocally(session)
     val openedNewDetail = opensDetail && s.sessionDetail?.session?.id != session.id
     var cancel: Effect<Action> = Effect.none()

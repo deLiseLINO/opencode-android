@@ -134,7 +134,7 @@ class HomeViewState internal constructor(
         closeSessionDrawer()
     }
 
-    /** Session List Options: a session of another saved server. */
+    /** Inbox Home: a session of another saved server. */
     fun selectSessionOnServer(server: OpenCodeServer, sessionID: String) {
         endSearch()
         store.send(HomeFeature.Action.Delegate(HomeFeature.DelegateAction.SessionOnServerTapped(server, sessionID)))

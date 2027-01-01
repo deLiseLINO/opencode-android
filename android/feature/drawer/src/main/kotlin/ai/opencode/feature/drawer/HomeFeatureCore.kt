@@ -83,6 +83,8 @@ private fun HomeFeature.coreRoute(state: State, action: Action): Reduced<State, 
     is Action.DefaultDirectoryLoaded,
     is Action.ActiveAncestryResolved,
     is Action.AttentionRefreshed,
+    is Action.AttentionBreakdownRefreshed,
+    is Action.RunningJobsRefreshed,
     -> reduceConnection(state, action)
 
     is Action.ServerEvent -> reduceServerEvent(state, action.event)
@@ -103,6 +105,8 @@ private fun HomeFeature.coreRoute(state: State, action: Action): Reduced<State, 
     -> reduceOtherServers(state, action)
 
     is Action.SessionPages -> reduceSessionPages(state, action.action)
+
+    is Action.Sidebar -> reduceSidebar(state, action.action)
 
     Action.ServerSwitchNoteActionTapped -> {
         val note = state.serverSwitchNote

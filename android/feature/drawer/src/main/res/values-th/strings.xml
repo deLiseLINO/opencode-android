@@ -27,11 +27,8 @@
     <string name="drawer_shortcut_previous">เซสชันก่อนหน้า</string>
     <string name="drawer_shortcut_next">เซสชันถัดไป</string>
 
-    <!-- Archived page -->
+    <!-- Archived search results -->
     <string name="drawer_archived">จัดเก็บแล้ว</string>
-    <string name="drawer_archived_search_placeholder">ค้นหาเซสชันที่จัดเก็บ</string>
-    <string name="drawer_archived_empty">ไม่มีเซสชันที่จัดเก็บ</string>
-    <string name="drawer_no_results">ไม่มีผลลัพธ์</string>
 
     <!-- Session row actions -->
     <string name="drawer_row_selected">เลือกแล้ว</string>
@@ -139,6 +136,7 @@
     <string name="drawer_row_needs_input_state">ต้องการคำตอบจากคุณ</string>
     <string name="drawer_row_working_state">การทำงาน</string>
     <string name="drawer_row_unread_state">ยังไม่อ่าน</string>
+    <string name="drawer_row_failed_state">ล้มเหลว</string>
     <string name="drawer_row_unsent_failed_state">ส่งไม่ได้</string>
     <string name="drawer_row_unsent_sending_state">กำลังส่ง</string>
 
@@ -189,4 +187,32 @@
     <string name="drawer_inbox_home_expanded">Expanded</string>
     <string name="drawer_inbox_home_collapsed">Collapsed</string>
     <string name="drawer_inbox_home_empty">Sessions you work on will appear here</string>
+    <string name="drawer_no_results">ไม่มีผลลัพธ์</string>
+
+    <!-- Sidebar sort, sections and hide -->
+    <string name="drawer_sidebar_sort_recent">ล่าสุด</string>
+    <string name="drawer_sidebar_sort_manual">กำหนดเอง</string>
+    <string name="drawer_sidebar_hidden_until_reply">ซ่อนจนกว่าจะมีการตอบกลับ</string>
+    <string name="drawer_sidebar_sort">จัดเรียง</string>
+    <string name="drawer_sidebar_sections">ส่วน</string>
+    <string name="drawer_sidebar_new_section">ส่วนใหม่</string>
+    <string name="drawer_sidebar_new_section_ellipsis">ส่วนใหม่…</string>
+    <string name="drawer_sidebar_rename_section">เปลี่ยนชื่อส่วน</string>
+    <string name="drawer_sidebar_remove_section">นำส่วนออก</string>
+    <string name="drawer_sidebar_remove_from_section">นำออกจากส่วน</string>
+    <string name="drawer_sidebar_move_to_section">ย้ายไปยังส่วน</string>
+    <string name="drawer_sidebar_section_name_placeholder">ชื่อส่วน</string>
+    <string name="drawer_sidebar_create">สร้าง</string>
+    <string name="drawer_sidebar_rename_named">เปลี่ยนชื่อ %1$s</string>
+    <string name="drawer_sidebar_remove_named">นำ %1$s ออก</string>
+    <string name="drawer_sidebar_hide_all">ซ่อนทั้งหมด</string>
+    <string name="drawer_sidebar_hide_session">ซ่อนเซสชัน</string>
+    <string name="drawer_sidebar_hide_1h">เป็นเวลา 1 ชั่วโมง</string>
+    <string name="drawer_sidebar_hide_4h">เป็นเวลา 4 ชั่วโมง</string>
+    <string name="drawer_sidebar_hide_1d">เป็นเวลา 1 วัน</string>
+    <string name="drawer_sidebar_hide_1w">เป็นเวลา 1 สัปดาห์</string>
+    <string name="drawer_sidebar_hide_until_reply">จนกว่าจะมีการตอบกลับ</string>
+    <string name="drawer_sidebar_hide_forever">ตลอดไป</string>
+    <string name="drawer_sidebar_move_up">เลื่อนขึ้น</string>
+    <string name="drawer_sidebar_move_down">เลื่อนลง</string>
 </resources>

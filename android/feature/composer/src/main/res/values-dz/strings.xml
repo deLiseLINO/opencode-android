@@ -78,7 +78,25 @@
     <string name="composer_request_summary_show_command_action">བརྡ་བཀོད་ཆ་ཚང་སྟོན།</string>
     <string name="composer_request_summary_show_details_action">ཁ་གསལ་ཆ་ཚང་སྟོན།</string>
     <string name="composer_request_allow_once">ཚར་གཅིག་འབད་བཅུག།</string>
+    <string name="composer_request_allow">གནང་བ་བྱིན།</string>
     <string name="composer_request_sending_description">གཏང་དོ།</string>
+    <string name="composer_permission_command">བརྡ་བཀོད་འདི་གཡོག་བཀོལ་ནི་ཨིན་ན?</string>
+    <string name="composer_permission_commands">བརྡ་བཀོད་འདི་ཚུ་གཡོག་བཀོལ་ནི་ཨིན་ན?</string>
+    <string name="composer_permission_read">ཡིག་སྣོད་འདི་ལྷག་ནི་ཨིན་ན?</string>
+    <string name="composer_permission_reads">ཡིག་སྣོད་འདི་ཚུ་ལྷག་ནི་ཨིན་ན?</string>
+    <string name="composer_permission_edit">ཡིག་སྣོད་འདི་ཞུན་དག་འབད་ནི་ཨིན་ན?</string>
+    <string name="composer_permission_edits">ཡིག་སྣོད་འདི་ཚུ་ཞུན་དག་འབད་ནི་ཨིན་ན?</string>
+    <string name="composer_permission_directory">ཕྱིའི་སྣོད་ཐོ་འདི་འཛུལ་སྤྱོད་འབད་ནི་ཨིན་ན?</string>
+    <string name="composer_permission_fetch">URL འདི་ལེན་ནི་ཨིན་ན?</string>
+    <string name="composer_permission_api">OpenCode API འབོད་ནི་ཨིན་ན?</string>
+    <string name="composer_permission_search">ཝེབ་འཚོལ་ཞིབ་འབད་ནི་ཨིན་ན?</string>
+    <string name="composer_permission_glob">མཐུན་པའི་ཡིག་སྣོད་ཚུ་འཚོལ་ནི་ཨིན་ན?</string>
+    <string name="composer_permission_grep">ཡིག་སྣོད་ཀྱི་ནང་དོན་ཚུ་འཚོལ་ཞིབ་འབད་ནི་ཨིན་ན?</string>
+    <string name="composer_permission_skill">རིག་རྩལ་འདི་མངོན་གསལ་འབད་ནི་ཨིན་ན?</string>
+    <string name="composer_permission_question">དྲི་བ་ཅིག་འདྲི་ནི་ཨིན་ན?</string>
+    <string name="composer_permission_todos">ལཱ་གི་ཐོ་དུས་མཐུན་བཟོ་ནི་ཨིན་ན?</string>
+    <string name="composer_permission_task">ཡན་ལག་ལས་ཚབ་འདི་འགོ་བཙུགས་ནི་ཨིན་ན?</string>
+    <string name="composer_permission_tool">%1$s ལུ་གནང་བ་བྱིན་ནི་ཨིན་ན?</string>
 
     <!-- Request review sheet -->
     <string name="composer_review_requested_by">%1$s གིས་ཞུ་བ་འབད་ཡོདཔ།</string>
@@ -181,6 +199,12 @@
     <string name="composer_dictation_locale_unsupported">ཁྱོད་ཀྱི་སྐད་ཡིག་ནང་སྐད་ལས་ཡིག་འབེབས་ད་ལྟོ་འབད་མི་ཚུགས།</string>
     <string name="composer_dictation_audio_unavailable">སྐད་ལས་ཡིག་འབེབས་ཀྱིས་སྒྲའི་ལཱ་ཡུན་འགོ་བཙུགས་མ་ཚུགས།</string>
     <string name="composer_dictation_recognizer_failed">སྐད་ལས་ཡིག་འབེབས་འབད་མ་ཚུགས་</string>
+    <string name="composer_dictation_timed_out">སྐད་ལས་ཡིག་འབེབས་ཡིག་ཕབ་འབད་མ་ཚུགས། ཞུ་བའི་དུས་ཚོད་རྫོགས་ཡོདཔ།</string>
+    <string name="composer_dictation_model_missing">སྒྲིག་སྟངས་ནང་ཡིག་ཕབ་ཀྱི་དཔེ་ཚད་ཅིག་གདམ་ཁ་རྐྱབས།</string>
+    <string name="composer_dictation_audio_too_long">སྐད་བཟུང་མི་འདི་ཡིག་ཕབ་འབད་ནི་ལུ་རིངམ་དྲགས་པས།</string>
+    <string name="composer_dictation_server_failed">སྐད་ལས་ཡིག་འབེབས་ཡིག་ཕབ་འབད་མ་ཚུགས།</string>
+    <string name="composer_dictation_no_server">ཐག་རིང་སྐད་ལས་ཡིག་འབེབས་ལག་ལེན་འཐབ་ནིའི་དོན་ལུ་ OpenCode སར་བར་ཅིག་ལུ་མཐུད།</string>
+    <string name="composer_dictation_retry_missing">སྐད་ལས་ཡིག་འབེབས་བསྐྱར་དུ་ཚོད་ལྟ་འབད་མ་ཚུགས། སྐད་བཟུང་མི་འདི་ད་ལས་ཕར་འཐོབ་མི་ཚུགས།</string>
 
     <!-- File attachments -->
     <string name="composer_file_uploading_description">སྐྱེལ་བཙུགས་འབད་དོ་, %1$s</string>

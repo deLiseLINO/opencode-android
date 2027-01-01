@@ -154,6 +154,7 @@ internal fun HomeFeature.reduceDrawer(state: State, action: Action): HomeReduced
         }
 
         is Action.SessionListGroupingChanged -> {
+            if (state.sidebar.preferences.sort == SidebarSort.Manual) return setManualGrouping(state, action.grouping)
             val key = shared(SharedKeys.sessionListGrouping)
             if (key.value != action.grouping) {
                 key.set(action.grouping)
@@ -261,7 +262,7 @@ internal fun HomeFeature.reduceDrawer(state: State, action: Action): HomeReduced
             haptics.play(Haptic.selection)
             val key = state.sessionKey(action.sessionID)
             return Reduced(
-                if (state.isHidden(action.sessionID)) state.updatingHiddenSessionKeys { it - key }
+                if (state.isHidden(action.sessionID)) state.clearingHiddenSession(action.sessionID)
                 else state.updatingHiddenSessionKeys { it + key },
             )
         }
@@ -457,7 +458,7 @@ private fun HomeFeature.sessionTapped(state: State, sessionID: String): HomeRedu
     val session = state.sessions.firstOrNull { it.id == sessionID } ?: return Reduced(state)
     val moveReason = state.nextMoveReason
     // A session opened on the way back (a notification, a link) is what the return shows.
-    var s = state.forgettingAppLeft()
+    var s = state.clearingHiddenSession(sessionID).forgettingAppLeft()
     if (s.pendingSubagentPush?.parentID != sessionID) s = s.copy(pendingSubagentPush = null)
     // A subagent (a link, a notification, the voice agent) lands pushed over its parent when the
     // parent is at hand; otherwise on its own. Already pushed: go back to it.
@@ -613,6 +614,7 @@ internal fun hideSession(state: State, session: OpenCodeSession): Pair<State, Ho
         sessionIndex = sessionIndex,
         wasActive = session.id in state.activeSessionIDs,
         neededAttention = session.id in state.attentionSessionIDs,
+        waitedOnQuestion = session.id in state.questionSessionIDs,
         runChangeDuringRefresh = state.runChangesDuringRefresh[session.id],
         openItems = openItems,
     )
@@ -621,6 +623,7 @@ internal fun hideSession(state: State, session: OpenCodeSession): Pair<State, Ho
         sessions = state.sessions.filterIndexed { index, _ -> index != sessionIndex },
         activeSessionIDs = state.activeSessionIDs - session.id,
         attentionSessionIDs = state.attentionSessionIDs - session.id,
+        questionSessionIDs = state.questionSessionIDs - session.id,
         runChangesDuringRefresh = state.runChangesDuringRefresh - session.id,
     )
     if (wasOpen) {
@@ -636,7 +639,10 @@ internal fun restoreSession(state: State, backup: HomeFeature.DeletionBackup): S
     sessions.add(minOf(backup.sessionIndex, sessions.size), backup.session)
     var s = state.copy(sessions = sessions)
     if (backup.wasActive) s = s.copy(activeSessionIDs = s.activeSessionIDs + backup.session.id)
-    if (backup.neededAttention) s = s.copy(attentionSessionIDs = s.attentionSessionIDs + backup.session.id)
+    if (backup.neededAttention && backup.session.id !in s.attentionSessionIDs) {
+        s = s.copy(attentionSessionIDs = s.attentionSessionIDs + backup.session.id)
+        if (backup.waitedOnQuestion) s = s.copy(questionSessionIDs = s.questionSessionIDs + backup.session.id)
+    }
     backup.runChangeDuringRefresh?.let { s = s.copy(runChangesDuringRefresh = s.runChangesDuringRefresh + (backup.session.id to it)) }
     // Reopen only if the reader is still looking at the untouched draft the deletion left behind.
     val detail = s.sessionDetail

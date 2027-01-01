@@ -80,7 +80,25 @@
     <string name="composer_request_summary_show_command_action">සම්පූර්ණ විධානය පෙන්වන්න</string>
     <string name="composer_request_summary_show_details_action">සම්පූර්ණ විස්තර පෙන්වන්න</string>
     <string name="composer_request_allow_once">වරක් ඉඩ දෙන්න</string>
+    <string name="composer_request_allow">ඉඩ දෙන්න</string>
     <string name="composer_request_sending_description">යවමින්</string>
+    <string name="composer_permission_command">මෙම විධානය ධාවනය කරන්නද?</string>
+    <string name="composer_permission_commands">මෙම විධාන ධාවනය කරන්නද?</string>
+    <string name="composer_permission_read">මෙම ගොනුව කියවන්නද?</string>
+    <string name="composer_permission_reads">මෙම ගොනු කියවන්නද?</string>
+    <string name="composer_permission_edit">මෙම ගොනුව සංස්කරණය කරන්නද?</string>
+    <string name="composer_permission_edits">මෙම ගොනු සංස්කරණය කරන්නද?</string>
+    <string name="composer_permission_directory">මෙම බාහිර නාමාවලියට ප්‍රවේශ වන්නද?</string>
+    <string name="composer_permission_fetch">මෙම URL එක ලබා ගන්නද?</string>
+    <string name="composer_permission_api">OpenCode API කැඳවන්නද?</string>
+    <string name="composer_permission_search">වෙබයේ සොයන්නද?</string>
+    <string name="composer_permission_glob">ගැළපෙන ගොනු සොයන්නද?</string>
+    <string name="composer_permission_grep">ගොනු අන්තර්ගතය සොයන්නද?</string>
+    <string name="composer_permission_skill">මෙම දක්ෂතාවය පූරණය කරන්නද?</string>
+    <string name="composer_permission_question">ප්‍රශ්නයක් අසන්නද?</string>
+    <string name="composer_permission_todos">කාර්ය ලැයිස්තුව යාවත්කාලීන කරන්නද?</string>
+    <string name="composer_permission_task">මෙම උප නියෝජිතයා අරඹන්නද?</string>
+    <string name="composer_permission_tool">%1$s සඳහා ඉඩ දෙන්නද?</string>
 
     <!-- Request review sheet -->
     <string name="composer_review_requested_by">%1$s විසින් ඉල්ලන ලදී</string>
@@ -184,6 +202,12 @@
     <string name="composer_dictation_locale_unsupported">ඔබේ භාෂාව සඳහා හඬින් ලිවීම තවම ලබාගත නොහැකියි.</string>
     <string name="composer_dictation_audio_unavailable">හඬින් ලිවීම සඳහා ශ්රව්ය සැසියක් ආරම්භ කිරීමට නොහැකි විය.</string>
     <string name="composer_dictation_recognizer_failed">කී දේ පෙළට හැරවීමට නොහැකි විය</string>
+    <string name="composer_dictation_timed_out">හඬින් ලිවීම පිටපත් කිරීමට නොහැකි විය. ඉල්ලීමේ කාලය ඉකුත් විය.</string>
+    <string name="composer_dictation_model_missing">සැකසීම් තුළින් හඬ පිටපත් කිරීමේ ආකෘතියක් තෝරන්න.</string>
+    <string name="composer_dictation_audio_too_long">පටිගත කිරීම පිටපත් කිරීමට දිග වැඩියි.</string>
+    <string name="composer_dictation_server_failed">හඬින් ලිවීම පිටපත් කිරීමට නොහැකි විය.</string>
+    <string name="composer_dictation_no_server">දුරස්ථ හඬින් ලිවීම භාවිත කිරීමට OpenCode සේවාදායකයකට සම්බන්ධ වන්න.</string>
+    <string name="composer_dictation_retry_missing">හඬින් ලිවීම නැවත උත්සාහ කිරීමට නොහැකි විය. පටිගත කිරීම තවදුරටත් නොමැත.</string>
 
     <!-- File attachments -->
     <string name="composer_file_uploading_description">උඩුගත කරමින්, %1$s</string>

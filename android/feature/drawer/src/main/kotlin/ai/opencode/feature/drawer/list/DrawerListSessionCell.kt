@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.draw.alpha
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -112,6 +113,11 @@ class DrawerListRowActions(
     val delete: () -> Unit,
     val movePinUp: () -> Unit,
     val movePinDown: () -> Unit,
+    val hide: () -> Unit = {},
+    val moveToSection: () -> Unit = {},
+    val moveUp: () -> Unit = {},
+    val moveDown: () -> Unit = {},
+    val unarchive: () -> Unit = {},
 )
 
 /** The time reveal as the rows read it: the list springs it back from where it is on release. */
@@ -157,7 +163,7 @@ fun DrawerListSessionCell(
     val selectedText = stringResource(R.string.drawer_row_selected)
     val notSelectedText = stringResource(R.string.drawer_row_not_selected)
     val selectLabel = stringResource(R.string.drawer_row_select_action)
-    val pinLabel = if (row.isPinnedSection) stringResource(R.string.drawer_unpin) else stringResource(R.string.drawer_pin)
+    val pinLabel = if (row.isPinned) stringResource(R.string.drawer_unpin) else stringResource(R.string.drawer_pin)
     val readLabel = if (row.unread) stringResource(R.string.drawer_mark_as_read) else stringResource(R.string.drawer_mark_as_unread)
     val muteLabel = if (row.muted) stringResource(R.string.drawer_unmute) else stringResource(R.string.drawer_mute)
     val renameLabel = stringResource(CoreR.string.common_rename)
@@ -165,6 +171,11 @@ fun DrawerListSessionCell(
     val deleteLabel = stringResource(CoreR.string.common_delete)
     val moveUpLabel = stringResource(R.string.drawer_move_up)
     val moveDownLabel = stringResource(R.string.drawer_move_down)
+    val hideLabel = stringResource(R.string.drawer_whats_new_hide)
+    val sectionLabel = stringResource(R.string.drawer_sidebar_move_to_section)
+    val manualUpLabel = stringResource(R.string.drawer_sidebar_move_up)
+    val manualDownLabel = stringResource(R.string.drawer_sidebar_move_down)
+    val unarchiveLabel = stringResource(R.string.drawer_unarchive)
     val design = row.design
     val minRowHeight = if (design.twoLine) DrawerListSessionCell.twoLineRowHeight else DrawerMetrics.rowHeight
     val rail = if (row.grouped) projectRailColor(colors, row.increasedContrast) else null
@@ -175,9 +186,9 @@ fun DrawerListSessionCell(
         onDispose { currentActions.dismantled() }
     }
 
-    val failed = row.unsent == DrawerListRow.Unsent.Failed
-    val hasStatus = row.indicator != Indicator.none || failed
-    val emphasized = row.indicator == Indicator.attention || row.indicator == Indicator.unread || failed
+    val shown = row.shownIndicator
+    val hasStatus = shown != Indicator.none
+    val emphasized = shown == Indicator.attention || shown.isUnreadLike
     val emphasis = DrawerRowEmphasis.of(selected = row.selected, muted = row.muted, hasIndicator = emphasized)
     val weight = emphasis.weight(DrawerTunables.unreadWeight, DrawerTunables.readWeight)
     // While the drawer selects, the chosen rows' tint stands in for the open session's mark.
@@ -187,6 +198,7 @@ fun DrawerListSessionCell(
     val onTint = selection == DrawerSelectionStyle.Tint
     val titleColor = when {
         onTint -> Color.White
+        row.hidden -> if (row.increasedContrast) colors.secondaryText else colors.secondaryText.copy(alpha = colors.secondaryText.alpha * 0.68f)
         row.muted -> colors.secondaryText
         emphasis == DrawerRowEmphasis.Active && DrawerTunables.unreadTone != DrawerTone.Primary -> DrawerTunables.unreadTone.color
         else -> colors.text.copy(alpha = colors.text.alpha * emphasis.opacity(row.increasedContrast, DrawerTunables.readOpacity))
@@ -346,12 +358,18 @@ fun DrawerListSessionCell(
                     onClick { currentActions.select(); true }
                     if (row.checked == null && row.unsent == null) onLongClick(selectLabel) { currentActions.held(); true }
                     customActions = buildList {
-                        if (row.unsent == null) {
+                        if (row.archived) {
+                            add(CustomAccessibilityAction(unarchiveLabel) { currentActions.unarchive(); true })
+                        } else if (row.unsent == null) {
                             add(CustomAccessibilityAction(pinLabel) { currentActions.togglePin(); true })
                             add(CustomAccessibilityAction(renameLabel) { currentActions.rename(); true })
                             add(CustomAccessibilityAction(readLabel) { currentActions.toggleRead(); true })
                             add(CustomAccessibilityAction(muteLabel) { currentActions.toggleMute(); true })
-                            if (row.hidden) add(CustomAccessibilityAction(unhideLabel) { currentActions.toggleHidden(); true })
+                            if (!row.isPinned) add(CustomAccessibilityAction(sectionLabel) { currentActions.moveToSection(); true })
+                            if (row.canMoveUp) add(CustomAccessibilityAction(manualUpLabel) { currentActions.moveUp(); true })
+                            if (row.canMoveDown) add(CustomAccessibilityAction(manualDownLabel) { currentActions.moveDown(); true })
+                            if (row.canUnhide) add(CustomAccessibilityAction(unhideLabel) { currentActions.toggleHidden(); true })
+                            else if (row.canHide) add(CustomAccessibilityAction(hideLabel) { currentActions.hide(); true })
                         }
                         add(CustomAccessibilityAction(deleteLabel) { currentActions.delete(); true })
                         if (row.isPinnedSection) {
@@ -389,7 +407,6 @@ fun DrawerListSessionCell(
                     titleColor = titleColor,
                     tileSide = side,
                     hasStatus = hasStatus,
-                    failed = failed,
                     reveal = reveal,
                 )
             }
@@ -405,7 +422,6 @@ private fun DesignedRowBody(
     titleColor: Color,
     tileSide: Dp,
     hasStatus: Boolean,
-    failed: Boolean,
     reveal: DrawerListRevealValues,
 ) {
     val colors = OpenCodeTheme.colors
@@ -434,10 +450,11 @@ private fun DesignedRowBody(
                 DrawerListProjectTile(
                     project = row.project,
                     server = row.server,
-                    muted = row.muted,
+                    muted = row.muted || row.hidden,
                     side = tileSide,
                     increasedContrast = row.increasedContrast,
                     reducedMotion = row.reducedMotion,
+                    modifier = if (row.hidden) Modifier.alpha(0.45f) else Modifier,
                 )
             }
         }
@@ -465,15 +482,16 @@ private fun DesignedRowBody(
                         Modifier.size(DrawerListSessionCell.indicatorSize),
                         contentAlignment = Alignment.Center,
                     ) {
-                        when {
-                            row.indicator == Indicator.attention -> DrawerListStatusDot(colors.warning)
-                            failed -> DrawerListStatusDot(colors.danger)
-                            row.indicator == Indicator.unread -> DrawerListStatusDot(colors.signal)
-                            row.indicator == Indicator.running -> DrawerListActivityRing(
+                        when (row.shownIndicator) {
+                            Indicator.attention -> DrawerListStatusDot(colors.warning)
+                            Indicator.failed -> DrawerListStatusDot(colors.danger)
+                            Indicator.unread -> DrawerListStatusDot(colors.signal)
+                            Indicator.running -> DrawerListActivityRing(
                                 isSpinning = !row.reducedMotion,
                                 opaqueTail = row.increasedContrast,
                                 modifier = Modifier.size(14.dp),
                             )
+                            Indicator.none -> Unit
                         }
                     }
                 } else if (!design.twoLine && design.showTime && row.time.isNotEmpty()) {
@@ -487,7 +505,11 @@ private fun DesignedRowBody(
                 }
             }
             if (design.twoLine) {
-                val project = if (design.showProject) row.project?.name else null
+                val project = when {
+                    design.showProject -> row.project?.name
+                    row.hiddenUntilReply -> stringResource(R.string.drawer_sidebar_hidden_until_reply)
+                    else -> null
+                }
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -515,10 +537,20 @@ private fun DesignedRowBody(
                         )
                     }
                 }
+                if (design.showProject && row.hiddenUntilReply) {
+                    Text(
+                        text = stringResource(R.string.drawer_sidebar_hidden_until_reply),
+                        style = metaStyle,
+                        color = colors.tertiaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
 }
+
 
 @Composable
 internal fun DrawerListStatusDot(color: Color, modifier: Modifier = Modifier) {

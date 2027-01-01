@@ -80,7 +80,25 @@
     <string name="composer_request_summary_show_command_action">Trego komandën e plotë</string>
     <string name="composer_request_summary_show_details_action">Trego të gjitha detajet</string>
     <string name="composer_request_allow_once">Lejo një herë</string>
+    <string name="composer_request_allow">Lejo</string>
     <string name="composer_request_sending_description">Po dërgohet</string>
+    <string name="composer_permission_command">Të ekzekutohet kjo komandë?</string>
+    <string name="composer_permission_commands">Të ekzekutohen këto komanda?</string>
+    <string name="composer_permission_read">Të lexohet ky skedar?</string>
+    <string name="composer_permission_reads">Të lexohen këta skedarë?</string>
+    <string name="composer_permission_edit">Të redaktohet ky skedar?</string>
+    <string name="composer_permission_edits">Të redaktohen këta skedarë?</string>
+    <string name="composer_permission_directory">Të ketë qasje në këtë drejtori të jashtme?</string>
+    <string name="composer_permission_fetch">Të merret kjo URL?</string>
+    <string name="composer_permission_api">Të thirret API-ja e OpenCode?</string>
+    <string name="composer_permission_search">Të kërkohet në ueb?</string>
+    <string name="composer_permission_glob">Të gjenden skedarë që përputhen?</string>
+    <string name="composer_permission_grep">Të kërkohet në përmbajtjen e skedarëve?</string>
+    <string name="composer_permission_skill">Të ngarkohet kjo shkathtësi?</string>
+    <string name="composer_permission_question">Të bëhet një pyetje?</string>
+    <string name="composer_permission_todos">Të përditësohet lista e detyrave?</string>
+    <string name="composer_permission_task">Të niset ky nënagjent?</string>
+    <string name="composer_permission_tool">Të lejohet %1$s?</string>
 
     <!-- Request review sheet -->
     <string name="composer_review_requested_by">Kërkuar nga %1$s</string>
@@ -184,6 +202,12 @@
     <string name="composer_dictation_locale_unsupported">Diktimi nuk është ende i disponueshëm për gjuhën tënde.</string>
     <string name="composer_dictation_audio_unavailable">Diktimi nuk nisi dot një sesion audio.</string>
     <string name="composer_dictation_recognizer_failed">Nuk u transkriptua dot diktimi</string>
+    <string name="composer_dictation_timed_out">Diktimi nuk u transkriptua dot. Kërkesës i mbaroi koha.</string>
+    <string name="composer_dictation_model_missing">Zgjidh një model transkriptimi te cilësimet.</string>
+    <string name="composer_dictation_audio_too_long">Regjistrimi është tepër i gjatë për t\'u transkriptuar.</string>
+    <string name="composer_dictation_server_failed">Diktimi nuk u transkriptua dot.</string>
+    <string name="composer_dictation_no_server">Lidhu me një server OpenCode për të përdorur diktimin në distancë.</string>
+    <string name="composer_dictation_retry_missing">Diktimi nuk u riprovua dot. Regjistrimi nuk është më i disponueshëm.</string>
 
     <!-- File attachments -->
     <string name="composer_file_uploading_description">Po ngarkohet, %1$s</string>

@@ -5,6 +5,7 @@ import ai.opencode.core.strings.localized
 import ai.opencode.server.OpenCodeClientError
 import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.R
+import ai.opencode.server.model.OpenCodeAttention
 import ai.opencode.server.model.OpenCodeFormRequest
 import ai.opencode.server.model.OpenCodeFormValue
 import ai.opencode.server.model.OpenCodeGeneration
@@ -13,6 +14,7 @@ import ai.opencode.server.model.OpenCodeJob
 import ai.opencode.server.model.OpenCodePendingRequests
 import ai.opencode.server.model.OpenCodePermissionReply
 import ai.opencode.server.model.OpenCodePermissionRequest
+import ai.opencode.server.model.OpenCodeSavedPermission
 import ai.opencode.server.model.OpenCodeSession
 import ai.opencode.server.model.OpenCodeShell
 import ai.opencode.server.model.OpenCodeShellOutputPage
@@ -69,16 +71,23 @@ private suspend fun requestLocationPendingRequests(server: OpenCodeServer, direc
     }
 }
 
-internal suspend fun requestHomeAttention(server: OpenCodeServer, roots: List<OpenCodeSession>, directories: List<String>): Set<String> {
-    val pendingSessionIDs = LinkedHashSet<String>()
+internal suspend fun requestHomeAttentionBreakdown(
+    server: OpenCodeServer,
+    roots: List<OpenCodeSession>,
+    directories: List<String>,
+): OpenCodeAttention {
+    val permissionIDs = LinkedHashSet<String>()
+    val formIDs = LinkedHashSet<String>()
     for (requests in requestLocationPendingRequests(server, directories)) {
-        pendingSessionIDs += requests.permissions.map { it.sessionID }
-        pendingSessionIDs += requests.forms.map { it.sessionID }.filter { it != "global" }
+        permissionIDs += requests.permissions.map { it.sessionID }
+        formIDs += requests.forms.map { it.sessionID }.filter { it != "global" }
     }
-    val attentionRoots = LinkedHashSet<String>()
     val knownRoots = roots.associate { it.id to it.id }.toMutableMap()
-    for (sessionID in pendingSessionIDs) attentionRoots += requestRootSessionID(server, sessionID, knownRoots)
-    return attentionRoots
+    val approvals = LinkedHashSet<String>()
+    for (sessionID in permissionIDs) approvals += requestRootSessionID(server, sessionID, knownRoots)
+    val questions = LinkedHashSet<String>()
+    for (sessionID in formIDs) questions += requestRootSessionID(server, sessionID, knownRoots)
+    return OpenCodeAttention(approvals = approvals, questions = questions)
 }
 
 private suspend fun requestRootSessionID(server: OpenCodeServer, sessionID: String, knownRoots: MutableMap<String, String>): String {
@@ -127,6 +136,23 @@ internal suspend fun requestGetPermission(server: OpenCodeServer, sessionID: Str
         val gone = isGone(error) && error.notFoundTag in PERMISSION_GONE_TAGS
         throw if (gone) settled(error, localized(R.string.server_request_no_longer_waiting)) else error
     }
+}
+
+internal suspend fun requestSavedPermissions(
+    server: OpenCodeServer,
+    directory: String?,
+    projectID: String? = null,
+): List<OpenCodeSavedPermission> {
+    val query = locationQuery(directory).toMutableList()
+    if (!projectID.isNullOrEmpty()) query += "projectID" to projectID
+    return request<DataPayload<List<OpenCodeSavedPermission>>>("/api/permission/saved", query = query, server = server).data
+}
+
+internal suspend fun requestDeleteSavedPermission(server: OpenCodeServer, id: String) {
+    if (!isSafeSegment(id)) {
+        throw OpenCodeClientError("The saved permission does not match the current OpenCode V2 contract.")
+    }
+    perform("/api/permission/saved/$id", method = "DELETE", idempotency = RequestIdempotency.Idempotent, server = server)
 }
 
 internal suspend fun requestReplyPermission(
@@ -292,6 +318,10 @@ internal suspend fun requestRunningJobs(server: OpenCodeServer, sessionID: Strin
         query = listOf("sessionID" to sessionID, "descendants" to "true", "status" to "running"),
         server = server,
     ).data.map { it.job() }.filter { it.isRunning }
+
+internal suspend fun requestAllRunningJobs(server: OpenCodeServer): List<OpenCodeJob> =
+    request<DataPayload<List<JobInfo>>>("/api/experimental/job", query = listOf("status" to "running"), server = server)
+        .data.map { it.job() }.filter { it.isRunning }
 
 internal suspend fun requestCancelJob(server: OpenCodeServer, jobID: String) {
     // Cancelling a job that already finished does nothing, so a second copy is harmless.

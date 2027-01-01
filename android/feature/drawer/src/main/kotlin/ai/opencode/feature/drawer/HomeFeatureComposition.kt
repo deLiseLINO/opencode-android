@@ -86,7 +86,7 @@ internal fun HomeFeature.builtBody(): Reducer<State, Action> {
 private fun HomeFeature.fullBody(): Reducer<State, Action> =
     ifLet<State, Action, SettingsFeature.State, SettingsFeature.Action>(
         id = SettingsSlot,
-        parent = homeReducers(),
+        parent = wakingHiddenSessions(homeReducers()),
         state = { it.settings },
         setState = { s: State, c: SettingsFeature.State? -> s.copy(settings = c) },
         action = { (it as? Action.SettingsScreen)?.action },
@@ -99,6 +99,9 @@ private fun HomeFeature.fullBody(): Reducer<State, Action> =
         .onChange({ it.search }) { _, _, state -> sessionSearchChanged(state) }
         .onChange({ it.showsInbox }) { _, _, state ->
             Reduced(state.markingTopScreen())
+        }
+        .onChange({ it.archivedSearchWanted }) { _, query, state ->
+            Reduced(state, Effect.send(Action.InboxSidebar(InboxSidebarFeature.Action.ArchivedSearchChanged(query))))
         }
         // Only the screen on top shows its transcript: a subagent pushed over it, its browser or
         // Settings covers it (what arrives is new there).

@@ -80,7 +80,25 @@
     <string name="composer_request_summary_show_command_action">Vís alla skipanina</string>
     <string name="composer_request_summary_show_details_action">Vís allar smálutir</string>
     <string name="composer_request_allow_once">Loyva einaferð</string>
+    <string name="composer_request_allow">Loyva</string>
     <string name="composer_request_sending_description">Sendir</string>
+    <string name="composer_permission_command">Koyra hesa skipanina?</string>
+    <string name="composer_permission_commands">Koyra hesar skipanirnar?</string>
+    <string name="composer_permission_read">Lesa hesa fíluna?</string>
+    <string name="composer_permission_reads">Lesa hesar fílurnar?</string>
+    <string name="composer_permission_edit">Rætta hesa fíluna?</string>
+    <string name="composer_permission_edits">Rætta hesar fílurnar?</string>
+    <string name="composer_permission_directory">Fáa atgongd til hesa uttanhýsis mappuna?</string>
+    <string name="composer_permission_fetch">Heinta hesa URL-ina?</string>
+    <string name="composer_permission_api">Kalla á OpenCode API?</string>
+    <string name="composer_permission_search">Leita á netinum?</string>
+    <string name="composer_permission_glob">Finna samsvarandi fílur?</string>
+    <string name="composer_permission_grep">Leita í fíluinnihaldi?</string>
+    <string name="composer_permission_skill">Heinta henda dugnaskapin?</string>
+    <string name="composer_permission_question">Seta ein spurning?</string>
+    <string name="composer_permission_todos">Dagføra uppgávulistan?</string>
+    <string name="composer_permission_task">Byrja hetta undirumboðið?</string>
+    <string name="composer_permission_tool">Loyva %1$s?</string>
 
     <!-- Request review sheet -->
     <string name="composer_review_requested_by">%1$s bað um hetta</string>
@@ -184,6 +202,12 @@
     <string name="composer_dictation_locale_unsupported">Taluinnsláttur er ikki tøkur á tínum máli enn.</string>
     <string name="composer_dictation_audio_unavailable">Taluinnslátturin kundi ikki byrja eina ljóðsetu.</string>
     <string name="composer_dictation_recognizer_failed">Kundi ikki skriva taluna niður</string>
+    <string name="composer_dictation_timed_out">Kundi ikki transskribera taluinnsláttin. Tíðin til umbønina gekk út.</string>
+    <string name="composer_dictation_model_missing">Vel eitt transskriberingarmodell í innstillingunum.</string>
+    <string name="composer_dictation_audio_too_long">Upptøkan er ov long at transskribera.</string>
+    <string name="composer_dictation_server_failed">Kundi ikki transskribera taluinnsláttin.</string>
+    <string name="composer_dictation_no_server">Set samband við ein OpenCode-ambætara fyri at brúka fjartaluinnslátt.</string>
+    <string name="composer_dictation_retry_missing">Kundi ikki royna taluinnsláttin aftur. Upptøkan er ikki longur tøk.</string>
 
     <!-- File attachments -->
     <string name="composer_file_uploading_description">Sendir upp, %1$s</string>

@@ -4,6 +4,7 @@ import ai.opencode.core.strings.localized
 import ai.opencode.feature.composer.UnsentDraft
 import ai.opencode.feature.drawer.HomeFeature.State.Indicator
 import ai.opencode.feature.drawer.HomeFeature.State.StatusSnapshot
+import ai.opencode.feature.drawer.HomeFeature.State.StatusVisibility
 import ai.opencode.feature.drawer.icons.OpenCodeProjectLookup
 import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.model.OpenCodeProject
@@ -88,7 +89,7 @@ internal data class InboxHomeInputs(
     val searchQuery: String?,
     val busySessionIDs: Set<String>,
     val attentionSessionIDs: Set<String>,
-    val showsActivity: Boolean,
+    val visibility: StatusVisibility,
     val pinnedSessionKeys: List<String>,
     val mutedSessionKeys: Set<String>,
     val manuallyUnreadSessionKeys: Set<String>,
@@ -124,7 +125,7 @@ internal data class InboxHomeInputs(
         val serverID = server.persistenceID
         val status = StatusSnapshot(
             serverID = serverID,
-            showsActivity = showsActivity,
+            visibility = visibility,
             busy = busySessionIDs,
             attention = attentionSessionIDs,
             mutedKeys = mutedSessionKeys,
@@ -146,7 +147,8 @@ internal data class InboxHomeInputs(
             val kind = when (status.indicator(session)) {
                 Indicator.attention -> InboxHomeRow.Status.Attention
                 Indicator.running -> InboxHomeRow.Status.Working
-                Indicator.unread -> if (session.outcome == "failed") InboxHomeRow.Status.Failed else InboxHomeRow.Status.Unread
+                Indicator.failed -> InboxHomeRow.Status.Failed
+                Indicator.unread -> InboxHomeRow.Status.Unread
                 Indicator.none -> InboxHomeRow.Status.Read
             }
             val since = when (kind) {
@@ -177,7 +179,8 @@ internal data class InboxHomeInputs(
             val kind = when (feedStatus.indicator(session)) {
                 Indicator.attention -> InboxHomeRow.Status.Attention
                 Indicator.running -> InboxHomeRow.Status.Working
-                Indicator.unread -> if (session.outcome == "failed") InboxHomeRow.Status.Failed else InboxHomeRow.Status.Unread
+                Indicator.failed -> InboxHomeRow.Status.Failed
+                Indicator.unread -> InboxHomeRow.Status.Unread
                 Indicator.none -> InboxHomeRow.Status.Read
             }
             val since = when (kind) {
@@ -221,7 +224,7 @@ internal data class InboxHomeInputs(
             val feedID = feed.server.persistenceID
             val feedStatus = StatusSnapshot(
                 serverID = feedID,
-                showsActivity = true,
+                visibility = StatusVisibility.Live,
                 busy = feed.busy,
                 attention = feed.attention,
                 mutedKeys = mutedSessionKeys,
@@ -292,6 +295,16 @@ internal data class InboxHomeInputs(
     }
 }
 
+/** Timed hides wake only on their own server, so they don't hide another server's sessions. */
+private val HomeFeature.State.inboxHiddenSessionKeys: Set<String>
+    get() {
+        if (sidebar.hiddenEntries.isEmpty()) return hiddenSessionKeys
+        val prefix = server.persistenceID + "|"
+        return hiddenSessionKeys + sidebar.hiddenEntries.filter { (key, entry) ->
+            key.startsWith(prefix) || entry == SidebarHiddenEntry.Forever
+        }.keys
+    }
+
 internal fun HomeFeature.State.inboxHomeInputs(): InboxHomeInputs = InboxHomeInputs(
     server = server,
     sessions = sessions,
@@ -301,12 +314,11 @@ internal fun HomeFeature.State.inboxHomeInputs(): InboxHomeInputs = InboxHomeInp
     searchQuery = sessionPages.search?.query,
     busySessionIDs = busySessionIDs,
     attentionSessionIDs = attentionSessionIDs,
-    showsActivity = isConnected ||
-        (connectionStatus == HomeConnectionFeature.State.ConnectionStatus.reconnecting && lastKnownActivityDeadline != null),
+    visibility = statusSnapshot(busy = emptySet()).visibility,
     pinnedSessionKeys = pinnedSessionKeys,
     mutedSessionKeys = mutedSessionKeys,
     manuallyUnreadSessionKeys = manuallyUnreadSessionKeys,
-    hiddenSessionKeys = hiddenSessionKeys,
+    hiddenSessionKeys = inboxHiddenSessionKeys,
     sessionReadDates = sessionReadDates,
     recentlyDeletedIDs = recentlyDeletedIDs,
     inboxSidebarStatus = inboxSidebarStatus,

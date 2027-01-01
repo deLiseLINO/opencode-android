@@ -28,11 +28,8 @@
     <string name="drawer_shortcut_previous">წინა სესია</string>
     <string name="drawer_shortcut_next">შემდეგი სესია</string>
 
-    <!-- Archived page -->
+    <!-- Archived search results -->
     <string name="drawer_archived">დაარქივებული</string>
-    <string name="drawer_archived_search_placeholder">არქივში ძებნა</string>
-    <string name="drawer_archived_empty">დაარქივებული სესიები არ არის</string>
-    <string name="drawer_no_results">შედეგები არ არის</string>
 
     <!-- Session row actions -->
     <string name="drawer_row_selected">არჩეულია</string>
@@ -144,6 +141,7 @@
     <string name="drawer_row_needs_input_state">საჭიროა თქვენი პასუხი</string>
     <string name="drawer_row_working_state">მუშაობს</string>
     <string name="drawer_row_unread_state">წაუკითხავი</string>
+    <string name="drawer_row_failed_state">ვერ შესრულდა</string>
     <string name="drawer_row_unsent_failed_state">გაგზავნა ვერ მოხერხდა</string>
     <string name="drawer_row_unsent_sending_state">იგზავნება</string>
 
@@ -200,4 +198,32 @@
     <string name="drawer_inbox_home_expanded">Expanded</string>
     <string name="drawer_inbox_home_collapsed">Collapsed</string>
     <string name="drawer_inbox_home_empty">Sessions you work on will appear here</string>
+    <string name="drawer_no_results">შედეგები არ არის</string>
+
+    <!-- Sidebar sort, sections and hide -->
+    <string name="drawer_sidebar_sort_recent">უახლესი</string>
+    <string name="drawer_sidebar_sort_manual">ხელით</string>
+    <string name="drawer_sidebar_hidden_until_reply">დამალულია პასუხამდე</string>
+    <string name="drawer_sidebar_sort">დალაგება</string>
+    <string name="drawer_sidebar_sections">სექციები</string>
+    <string name="drawer_sidebar_new_section">ახალი სექცია</string>
+    <string name="drawer_sidebar_new_section_ellipsis">ახალი სექცია…</string>
+    <string name="drawer_sidebar_rename_section">სექციის გადარქმევა</string>
+    <string name="drawer_sidebar_remove_section">სექციის ამოშლა</string>
+    <string name="drawer_sidebar_remove_from_section">სექციიდან ამოღება</string>
+    <string name="drawer_sidebar_move_to_section">სექციაში გადატანა</string>
+    <string name="drawer_sidebar_section_name_placeholder">სექციის სახელი</string>
+    <string name="drawer_sidebar_create">შექმნა</string>
+    <string name="drawer_sidebar_rename_named">გადარქმევა: %1$s</string>
+    <string name="drawer_sidebar_remove_named">ამოშლა: %1$s</string>
+    <string name="drawer_sidebar_hide_all">ყველას დამალვა</string>
+    <string name="drawer_sidebar_hide_session">სესიის დამალვა</string>
+    <string name="drawer_sidebar_hide_1h">1 საათით</string>
+    <string name="drawer_sidebar_hide_4h">4 საათით</string>
+    <string name="drawer_sidebar_hide_1d">1 დღით</string>
+    <string name="drawer_sidebar_hide_1w">1 კვირით</string>
+    <string name="drawer_sidebar_hide_until_reply">პასუხამდე</string>
+    <string name="drawer_sidebar_hide_forever">სამუდამოდ</string>
+    <string name="drawer_sidebar_move_up">ზემოთ გადატანა</string>
+    <string name="drawer_sidebar_move_down">ქვემოთ გადატანა</string>
 </resources>

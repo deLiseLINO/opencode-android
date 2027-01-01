@@ -310,11 +310,14 @@ internal fun cachingOtherServerSnapshot(state: State, server: OpenCodeServer, sn
     val known = existing?.snapshot?.sessions.orEmpty()
     val kept = snapshot.copy(sessions = snapshot.sessions.keepingFirstPrompts(known))
     val now = dependency(HomeSnapshotDate).now()
-    val changed = existing?.snapshot != kept
+    val feed = state.otherServerFeeds[id]
+    val attention = if (feed?.isLive == true) feed.attention.ifEmpty { null } else existing?.attentionSessionIDs
+    val questions = existing?.questionSessionIDs?.intersect(attention.orEmpty())?.ifEmpty { null }
+    val changed = existing?.snapshot != kept || existing.attentionSessionIDs != attention || existing.questionSessionIDs != questions
     val age = existing?.capturedAt?.let { now.toEpochMilli() - it.toEpochMilli() }
     val recentlyStamped = age != null && age >= 0 && age < HomeFeature.snapshotStampInterval.inWholeMilliseconds
     if (!changed && recentlyStamped && kept.activeSessionIDs.isEmpty()) return kept
-    snapshots.update { it + (id to CachedHomeSnapshot(serverID = id, snapshot = kept, capturedAt = now)) }
+    snapshots.update { it + (id to CachedHomeSnapshot(id, kept, now, attention, questions)) }
     return kept
 }
 
@@ -517,7 +520,7 @@ internal fun reduceOtherServers(state: State, action: Action): HomeReduced {
             val key = "${action.server.persistenceID}|${action.sessionID}"
             dependency(ai.opencode.core.haptics.HapticsClient).play(ai.opencode.core.haptics.Haptic.selection)
             return Reduced(
-                if (key in state.hiddenSessionKeys) state.updatingHiddenSessionKeys { it - key }
+                if (state.isHiddenKey(key)) state.clearingHiddenKey(key)
                 else state.updatingHiddenSessionKeys { it + key },
             )
         }
@@ -590,7 +593,7 @@ internal fun reduceOtherServers(state: State, action: Action): HomeReduced {
             )
                 .updatingPinnedSessionKeys { keys -> keys.filterNot { it == key } }
                 .updatingMutedSessionKeys { it - key }
-                .updatingHiddenSessionKeys { it - key }
+                .clearingHiddenKey(key)
             val client = dependency(OpenCodeClient)
             val server = action.server
             val sessionID = action.sessionID

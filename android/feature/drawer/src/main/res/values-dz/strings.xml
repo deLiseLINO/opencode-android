@@ -27,11 +27,8 @@
     <string name="drawer_shortcut_previous">ཧེ་མའི་ལཱ་ཡུན།</string>
     <string name="drawer_shortcut_next">ཤུལ་མའི་ལཱ་ཡུན།</string>
 
-    <!-- Archived page -->
+    <!-- Archived search results -->
     <string name="drawer_archived">གཏན་མཛོད་ནང་བཞག་ཡོདཔ།</string>
-    <string name="drawer_archived_search_placeholder">གཏན་མཛོད་ནང་འཚོལ།</string>
-    <string name="drawer_archived_empty">གཏན་མཛོད་ནང་ལཱ་ཡུན་མེད།</string>
-    <string name="drawer_no_results">གྲུབ་འབྲས་མེད།</string>
 
     <!-- Session row actions -->
     <string name="drawer_row_selected">སེལ་འཐུ་འབད་ཡོདཔ།</string>
@@ -139,6 +136,7 @@
     <string name="drawer_row_needs_input_state">ཁྱོད་ཀྱི་ལན་དགོཔ་ཨིན།</string>
     <string name="drawer_row_working_state">ལཱ་འབད་དོ།</string>
     <string name="drawer_row_unread_state">མ་ལྷགཔ།</string>
+    <string name="drawer_row_failed_state">འཐུས་ཤོར་བྱུང་ཡོདཔ་</string>
     <string name="drawer_row_unsent_failed_state">གཏང་མ་ཚུགས།</string>
     <string name="drawer_row_unsent_sending_state">གཏང་དོ།</string>
 
@@ -189,4 +187,32 @@
     <string name="drawer_inbox_home_expanded">Expanded</string>
     <string name="drawer_inbox_home_collapsed">Collapsed</string>
     <string name="drawer_inbox_home_empty">Sessions you work on will appear here</string>
+    <string name="drawer_no_results">གྲུབ་འབྲས་མེད།</string>
+
+    <!-- Sidebar sort, sections and hide -->
+    <string name="drawer_sidebar_sort_recent">འཕྲལ་ཁམས་ཀྱི་</string>
+    <string name="drawer_sidebar_sort_manual">ལག་ཐོག་</string>
+    <string name="drawer_sidebar_hidden_until_reply">ལན་མ་འབྱོར་ཚུན་སྦ་བཞག་ཡོདཔ་</string>
+    <string name="drawer_sidebar_sort">དབྱེ་སེལ་</string>
+    <string name="drawer_sidebar_sections">དབྱེ་ཚན་ཚུ་</string>
+    <string name="drawer_sidebar_new_section">དབྱེ་ཚན་གསརཔ་</string>
+    <string name="drawer_sidebar_new_section_ellipsis">དབྱེ་ཚན་གསརཔ་…</string>
+    <string name="drawer_sidebar_rename_section">དབྱེ་ཚན་བསྐྱར་མིང་བཏགས་</string>
+    <string name="drawer_sidebar_remove_section">དབྱེ་ཚན་རྩ་བསྐྲད་གཏང་</string>
+    <string name="drawer_sidebar_remove_from_section">དབྱེ་ཚན་ལས་བཏོན་གཏང་</string>
+    <string name="drawer_sidebar_move_to_section">དབྱེ་ཚན་ནང་སྤོ་</string>
+    <string name="drawer_sidebar_section_name_placeholder">དབྱེ་ཚན་གྱི་མིང་</string>
+    <string name="drawer_sidebar_create">གསར་བསྐྲུན་འབད་</string>
+    <string name="drawer_sidebar_rename_named">%1$s བསྐྱར་མིང་བཏགས་</string>
+    <string name="drawer_sidebar_remove_named">%1$s རྩ་བསྐྲད་གཏང་</string>
+    <string name="drawer_sidebar_hide_all">ཆ་མཉམ་སྦ་བཞག་</string>
+    <string name="drawer_sidebar_hide_session">ལཱ་ཡུན་སྦ་བཞག་</string>
+    <string name="drawer_sidebar_hide_1h">ཆུ་ཚོད་ ༡ གི་རིང་</string>
+    <string name="drawer_sidebar_hide_4h">ཆུ་ཚོད་ ༤ གི་རིང་</string>
+    <string name="drawer_sidebar_hide_1d">ཉིནམ་ ༡ གི་རིང་</string>
+    <string name="drawer_sidebar_hide_1w">བདུན་ཕྲག་ ༡ གི་རིང་</string>
+    <string name="drawer_sidebar_hide_until_reply">ལན་མ་འབྱོར་ཚུན་</string>
+    <string name="drawer_sidebar_hide_forever">དུས་རྟག་ཏུ་</string>
+    <string name="drawer_sidebar_move_up">ཡར་སྤོ་</string>
+    <string name="drawer_sidebar_move_down">མར་སྤོ་</string>
 </resources>

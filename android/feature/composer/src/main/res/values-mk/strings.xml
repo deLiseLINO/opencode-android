@@ -80,7 +80,25 @@
     <string name="composer_request_summary_show_command_action">Прикажи ја целата наредба</string>
     <string name="composer_request_summary_show_details_action">Прикажи ги сите детали</string>
     <string name="composer_request_allow_once">Дозволете еднаш</string>
+    <string name="composer_request_allow">Дозволете</string>
     <string name="composer_request_sending_description">Се испраќа</string>
+    <string name="composer_permission_command">Да се изврши оваа наредба?</string>
+    <string name="composer_permission_commands">Да се извршат овие наредби?</string>
+    <string name="composer_permission_read">Да се прочита оваа датотека?</string>
+    <string name="composer_permission_reads">Да се прочитаат овие датотеки?</string>
+    <string name="composer_permission_edit">Да се уреди оваа датотека?</string>
+    <string name="composer_permission_edits">Да се уредат овие датотеки?</string>
+    <string name="composer_permission_directory">Да се пристапи до овој надворешен директориум?</string>
+    <string name="composer_permission_fetch">Да се преземе овој URL?</string>
+    <string name="composer_permission_api">Да се повика OpenCode API?</string>
+    <string name="composer_permission_search">Да се пребара на интернет?</string>
+    <string name="composer_permission_glob">Да се најдат соодветни датотеки?</string>
+    <string name="composer_permission_grep">Да се пребара содржината на датотеките?</string>
+    <string name="composer_permission_skill">Да се вчита оваа вештина?</string>
+    <string name="composer_permission_question">Да се постави прашање?</string>
+    <string name="composer_permission_todos">Да се ажурира списокот со задачи?</string>
+    <string name="composer_permission_task">Да се стартува овој субагенс?</string>
+    <string name="composer_permission_tool">Да се дозволи %1$s?</string>
 
     <!-- Request review sheet -->
     <string name="composer_review_requested_by">Побарано од %1$s</string>
@@ -184,6 +202,12 @@
     <string name="composer_dictation_locale_unsupported">Диктирањето сè уште не е достапно на твојот јазик.</string>
     <string name="composer_dictation_audio_unavailable">Диктирањето не можеше да започне аудио сесија.</string>
     <string name="composer_dictation_recognizer_failed">Не успеа претворањето на диктатот во текст</string>
+    <string name="composer_dictation_timed_out">Не успеа транскрипцијата на диктирањето. Истече времето за барањето.</string>
+    <string name="composer_dictation_model_missing">Изберете модел за транскрипција во Поставки.</string>
+    <string name="composer_dictation_audio_too_long">Снимката е предолга за транскрипција.</string>
+    <string name="composer_dictation_server_failed">Не успеа транскрипцијата на диктирањето.</string>
+    <string name="composer_dictation_no_server">Поврзи се со OpenCode сервер за да користиш далечинско диктирање.</string>
+    <string name="composer_dictation_retry_missing">Не успеа повторниот обид за диктирање. Снимката веќе не е достапна.</string>
 
     <!-- File attachments -->
     <string name="composer_file_uploading_description">Се поставува, %1$s</string>

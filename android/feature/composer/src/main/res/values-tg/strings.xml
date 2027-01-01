@@ -80,7 +80,25 @@
     <string name="composer_request_summary_show_command_action">Фармони пурраро нишон диҳед</string>
     <string name="composer_request_summary_show_details_action">Тафсилоти пурраро нишон диҳед</string>
     <string name="composer_request_allow_once">Як бор иҷозат диҳед</string>
+    <string name="composer_request_allow">Иҷозат диҳед</string>
     <string name="composer_request_sending_description">Фиристода мешавад</string>
+    <string name="composer_permission_command">Ин фармон иҷро шавад?</string>
+    <string name="composer_permission_commands">Ин фармонҳо иҷро шаванд?</string>
+    <string name="composer_permission_read">Ин файл хонда шавад?</string>
+    <string name="composer_permission_reads">Ин файлҳо хонда шаванд?</string>
+    <string name="composer_permission_edit">Ин файл таҳрир шавад?</string>
+    <string name="composer_permission_edits">Ин файлҳо таҳрир шаванд?</string>
+    <string name="composer_permission_directory">Ба ин директорияи беруна дастрасӣ дода шавад?</string>
+    <string name="composer_permission_fetch">Ин URL гирифта шавад?</string>
+    <string name="composer_permission_api">Ба OpenCode API муроҷиат шавад?</string>
+    <string name="composer_permission_search">Дар веб ҷустуҷӯ шавад?</string>
+    <string name="composer_permission_glob">Файлҳои мувофиқ ёфта шаванд?</string>
+    <string name="composer_permission_grep">Дар мундариҷаи файлҳо ҷустуҷӯ шавад?</string>
+    <string name="composer_permission_skill">Ин маҳорат бор карда шавад?</string>
+    <string name="composer_permission_question">Савол дода шавад?</string>
+    <string name="composer_permission_todos">Рӯйхати вазифаҳо навсозӣ шавад?</string>
+    <string name="composer_permission_task">Ин зер-агент оғоз шавад?</string>
+    <string name="composer_permission_tool">Ба %1$s иҷозат дода шавад?</string>
 
     <!-- Request review sheet -->
     <string name="composer_review_requested_by">Дархост аз %1$s</string>
@@ -184,6 +202,12 @@
     <string name="composer_dictation_locale_unsupported">Дикта ҳанӯз барои забони шумо дастрас нест.</string>
     <string name="composer_dictation_audio_unavailable">Дикта сессияи аудиоиро оғоз карда натавонист.</string>
     <string name="composer_dictation_recognizer_failed">Ба матн табдил додани дикта нашуд</string>
+    <string name="composer_dictation_timed_out">Дикта транскрипсия нашуд. Муҳлати дархост гузашт.</string>
+    <string name="composer_dictation_model_missing">Дар танзимот модели транскрипсияро интихоб кунед.</string>
+    <string name="composer_dictation_audio_too_long">Сабт барои транскрипсия хеле дароз аст.</string>
+    <string name="composer_dictation_server_failed">Дикта транскрипсия нашуд.</string>
+    <string name="composer_dictation_no_server">Барои истифодаи диктаи фосилавӣ ба сервери OpenCode пайваст шавед.</string>
+    <string name="composer_dictation_retry_missing">Диктаро аз нав санҷидан нашуд. Сабт дигар дастрас нест.</string>
 
     <!-- File attachments -->
     <string name="composer_file_uploading_description">Бор карда мешавад, %1$s</string>

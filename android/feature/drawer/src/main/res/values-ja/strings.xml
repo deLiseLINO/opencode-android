@@ -27,11 +27,8 @@
     <string name="drawer_shortcut_previous">前のセッション</string>
     <string name="drawer_shortcut_next">次のセッション</string>
 
-    <!-- Archived page -->
+    <!-- Archived search results -->
     <string name="drawer_archived">アーカイブ済み</string>
-    <string name="drawer_archived_search_placeholder">アーカイブを検索</string>
-    <string name="drawer_archived_empty">アーカイブ済みのセッションはありません</string>
-    <string name="drawer_no_results">結果なし</string>
 
     <!-- Session row actions -->
     <string name="drawer_row_selected">選択済み</string>
@@ -139,6 +136,7 @@
     <string name="drawer_row_needs_input_state">入力が必要です</string>
     <string name="drawer_row_working_state">作業中</string>
     <string name="drawer_row_unread_state">未読</string>
+    <string name="drawer_row_failed_state">失敗</string>
     <string name="drawer_row_unsent_failed_state">送信できませんでした</string>
     <string name="drawer_row_unsent_sending_state">送信中</string>
 
@@ -189,4 +187,32 @@
     <string name="drawer_inbox_home_expanded">Expanded</string>
     <string name="drawer_inbox_home_collapsed">Collapsed</string>
     <string name="drawer_inbox_home_empty">Sessions you work on will appear here</string>
+    <string name="drawer_no_results">結果なし</string>
+
+    <!-- Sidebar sort, sections and hide -->
+    <string name="drawer_sidebar_sort_recent">更新順</string>
+    <string name="drawer_sidebar_sort_manual">手動</string>
+    <string name="drawer_sidebar_hidden_until_reply">返信があるまで非表示</string>
+    <string name="drawer_sidebar_sort">並べ替え</string>
+    <string name="drawer_sidebar_sections">セクション</string>
+    <string name="drawer_sidebar_new_section">新しいセクション</string>
+    <string name="drawer_sidebar_new_section_ellipsis">新しいセクション…</string>
+    <string name="drawer_sidebar_rename_section">セクション名を変更</string>
+    <string name="drawer_sidebar_remove_section">セクションを削除</string>
+    <string name="drawer_sidebar_remove_from_section">セクションから外す</string>
+    <string name="drawer_sidebar_move_to_section">セクションに移動</string>
+    <string name="drawer_sidebar_section_name_placeholder">セクション名</string>
+    <string name="drawer_sidebar_create">作成</string>
+    <string name="drawer_sidebar_rename_named">%1$sの名前を変更</string>
+    <string name="drawer_sidebar_remove_named">%1$sを削除</string>
+    <string name="drawer_sidebar_hide_all">すべて非表示</string>
+    <string name="drawer_sidebar_hide_session">セッションを非表示</string>
+    <string name="drawer_sidebar_hide_1h">1時間</string>
+    <string name="drawer_sidebar_hide_4h">4時間</string>
+    <string name="drawer_sidebar_hide_1d">1日間</string>
+    <string name="drawer_sidebar_hide_1w">1週間</string>
+    <string name="drawer_sidebar_hide_until_reply">返信があるまで</string>
+    <string name="drawer_sidebar_hide_forever">無期限</string>
+    <string name="drawer_sidebar_move_up">上に移動</string>
+    <string name="drawer_sidebar_move_down">下に移動</string>
 </resources>

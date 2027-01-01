@@ -80,7 +80,25 @@
     <string name="composer_request_summary_show_command_action">Komutun tamamını göster</string>
     <string name="composer_request_summary_show_details_action">Tüm ayrıntıları göster</string>
     <string name="composer_request_allow_once">Bir kez izin ver</string>
+    <string name="composer_request_allow">İzin ver</string>
     <string name="composer_request_sending_description">Gönderiliyor</string>
+    <string name="composer_permission_command">Bu komut çalıştırılsın mı?</string>
+    <string name="composer_permission_commands">Bu komutlar çalıştırılsın mı?</string>
+    <string name="composer_permission_read">Bu dosya okunsun mu?</string>
+    <string name="composer_permission_reads">Bu dosyalar okunsun mu?</string>
+    <string name="composer_permission_edit">Bu dosya düzenlensin mi?</string>
+    <string name="composer_permission_edits">Bu dosyalar düzenlensin mi?</string>
+    <string name="composer_permission_directory">Bu harici dizine erişilsin mi?</string>
+    <string name="composer_permission_fetch">Bu URL getirilsin mi?</string>
+    <string name="composer_permission_api">OpenCode API\'si çağrılsın mı?</string>
+    <string name="composer_permission_search">Web\'de arama yapılsın mı?</string>
+    <string name="composer_permission_glob">Eşleşen dosyalar bulunsun mu?</string>
+    <string name="composer_permission_grep">Dosya içeriklerinde arama yapılsın mı?</string>
+    <string name="composer_permission_skill">Bu beceri yüklensin mi?</string>
+    <string name="composer_permission_question">Soru sorulsun mu?</string>
+    <string name="composer_permission_todos">Görev listesi güncellensin mi?</string>
+    <string name="composer_permission_task">Bu alt temsilci başlatılsın mı?</string>
+    <string name="composer_permission_tool">%1$s için izin verilsin mi?</string>
 
     <!-- Request review sheet -->
     <string name="composer_review_requested_by">İsteyen: %1$s</string>
@@ -184,6 +202,12 @@
     <string name="composer_dictation_locale_unsupported">Dikte henüz dilinizde kullanılamıyor.</string>
     <string name="composer_dictation_audio_unavailable">Dikte için ses oturumu başlatılamadı.</string>
     <string name="composer_dictation_recognizer_failed">Dikte metne dönüştürülemedi</string>
+    <string name="composer_dictation_timed_out">Dikte yazıya dökülemedi. İstek zaman aşımına uğradı.</string>
+    <string name="composer_dictation_model_missing">Ayarlar\'dan bir yazıya dökme modeli seçin.</string>
+    <string name="composer_dictation_audio_too_long">Kayıt, yazıya dökmek için çok uzun.</string>
+    <string name="composer_dictation_server_failed">Dikte yazıya dökülemedi.</string>
+    <string name="composer_dictation_no_server">Uzaktan dikte kullanmak için bir OpenCode sunucusuna bağlanın.</string>
+    <string name="composer_dictation_retry_missing">Dikte yeniden denenemedi. Kayıt artık mevcut değil.</string>
 
     <!-- File attachments -->
     <string name="composer_file_uploading_description">Yükleniyor, %1$s</string>

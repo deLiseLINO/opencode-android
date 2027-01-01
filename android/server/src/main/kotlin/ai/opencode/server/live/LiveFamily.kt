@@ -310,7 +310,6 @@ internal fun session(payload: SessionPayload) = OpenCodeSession(
     busyMilliseconds = payload.time.busy?.value,
     idleMilliseconds = payload.time.idle?.value,
     viewedMilliseconds = payload.time.viewed?.value,
-    outcome = payload.outcome,
     model = payload.model,
     parentID = payload.parentID,
     agent = payload.agent,
@@ -321,4 +320,5 @@ internal fun session(payload: SessionPayload) = OpenCodeSession(
         ?.takeIf { it.childID == payload.id }
         ?.runID
         ?.takeIf { it.isNotEmpty() },
+    outcome = payload.outcome,
 )

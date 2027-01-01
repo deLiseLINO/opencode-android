@@ -7,6 +7,7 @@ import ai.opencode.server.live.MarkdownImageCache
 import ai.opencode.server.live.markdownImageCacheKey
 import ai.opencode.server.live.requestActiveSessionParents
 import ai.opencode.server.live.requestAgents
+import ai.opencode.server.live.requestAllRunningJobs
 import ai.opencode.server.live.requestArchiveSession
 import ai.opencode.server.live.requestArchivedSessions
 import ai.opencode.server.live.requestAssistantReply
@@ -30,6 +31,7 @@ import ai.opencode.server.live.requestForkSession
 import ai.opencode.server.live.requestGetSession
 import ai.opencode.server.live.requestHealth
 import ai.opencode.server.live.requestHistoryPage
+import ai.opencode.server.live.requestHomeAttentionBreakdownSharingWindows
 import ai.opencode.server.live.requestHomeAttentionSharingWindows
 import ai.opencode.server.live.requestHomeSnapshotSharingWindows
 import ai.opencode.server.live.requestIntegrationOAuthStatus
@@ -54,7 +56,9 @@ import ai.opencode.server.live.requestOffersPush
 import ai.opencode.server.live.requestRegisterPushDevice
 import ai.opencode.server.live.requestRemovePushDevice
 import ai.opencode.server.live.requestGetPermission
+import ai.opencode.server.live.requestDeleteSavedPermission
 import ai.opencode.server.live.requestReplyPermission
+import ai.opencode.server.live.requestSavedPermissions
 import ai.opencode.server.live.requestRunMessages
 import ai.opencode.server.live.requestRunReply
 import ai.opencode.server.live.requestRunningShells
@@ -82,6 +86,9 @@ import ai.opencode.server.live.requestGoal
 import ai.opencode.server.live.requestSwitchAgent
 import ai.opencode.server.live.requestSwitchModel
 import ai.opencode.server.live.requestTranscript
+import ai.opencode.server.live.requestTranscription
+import ai.opencode.server.live.requestTranscriptionModels
+import ai.opencode.server.live.requestTranscriptionSupport
 import ai.opencode.server.live.requestUnarchiveSession
 import ai.opencode.server.live.requestViewSession
 import ai.opencode.server.live.requestWaitForIdle
@@ -93,6 +100,7 @@ import ai.opencode.server.model.OpenCodeAutocompleteCommand
 import ai.opencode.server.model.OpenCodeAutocompleteFile
 import ai.opencode.server.model.OpenCodeAutocompleteMentions
 import ai.opencode.server.model.OpenCodeAutocompleteSkill
+import ai.opencode.server.model.OpenCodeAttention
 import ai.opencode.server.model.OpenCodeContextReading
 import ai.opencode.server.model.OpenCodeDelivery
 import ai.opencode.server.model.OpenCodeDirectoryListing
@@ -110,6 +118,7 @@ import ai.opencode.server.model.OpenCodePendingInput
 import ai.opencode.server.model.OpenCodePendingRequests
 import ai.opencode.server.model.OpenCodePermissionReply
 import ai.opencode.server.model.OpenCodePermissionRequest
+import ai.opencode.server.model.OpenCodeSavedPermission
 import ai.opencode.server.model.OpenCodeRunMessagesPage
 import ai.opencode.server.model.OpenCodeServerCapabilities
 import ai.opencode.server.model.OpenCodeSession
@@ -123,6 +132,9 @@ import ai.opencode.server.model.OpenCodeShellOutputPage
 import ai.opencode.server.model.OpenCodeTranscriptItem
 import ai.opencode.server.model.OpenCodeTranscriptPage
 import ai.opencode.server.model.OpenCodeUploadEvent
+import ai.opencode.server.model.TranscriptionModel
+import ai.opencode.server.model.TranscriptionRequest
+import ai.opencode.server.model.TranscriptionSupport
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.JsonObject
 import java.io.File
@@ -207,6 +219,8 @@ data class OpenCodeClient(
     val getPermission: suspend (server: OpenCodeServer, sessionID: String, requestID: String) -> OpenCodePermissionRequest,
     /** `message` tells the agent what to do instead; with one, a denial lets it continue. */
     val replyPermission: suspend (server: OpenCodeServer, sessionID: String, requestID: String, reply: OpenCodePermissionReply, message: String?) -> Unit,
+    val savedPermissions: suspend (server: OpenCodeServer, directory: String?, projectID: String?) -> List<OpenCodeSavedPermission>,
+    val deleteSavedPermission: suspend (server: OpenCodeServer, id: String) -> Unit,
     val replyForm: suspend (server: OpenCodeServer, sessionID: String, formID: String, answer: Map<String, OpenCodeFormValue>) -> Unit,
     val cancelForm: suspend (server: OpenCodeServer, sessionID: String, formID: String, message: String?) -> Unit,
     val getSession: suspend (server: OpenCodeServer, sessionID: String) -> OpenCodeSession,
@@ -220,6 +234,9 @@ data class OpenCodeClient(
     val goal: suspend (server: OpenCodeServer, directory: String, sessionID: String) -> OpenCodeGoal?,
     /** A model's answer to [prompt] from what the session holds, which it leaves as it was. */
     val generate: suspend (server: OpenCodeServer, sessionID: String, prompt: OpenCodeGeneration) -> String,
+    val transcriptionModels: suspend (server: OpenCodeServer, directory: String?) -> List<TranscriptionModel>,
+    val transcriptionSupport: suspend (server: OpenCodeServer) -> TranscriptionSupport,
+    val transcribe: suspend (server: OpenCodeServer, request: TranscriptionRequest) -> String,
     /** One shell's status, including exited ones the server still retains. */
     val shell: suspend (server: OpenCodeServer, directory: String, shellID: String) -> OpenCodeShell,
     val shellOutput: suspend (server: OpenCodeServer, directory: String, shellID: String, cursor: Int, limit: Int) -> OpenCodeShellOutputPage,
@@ -334,6 +351,10 @@ data class OpenCodeClient(
      * (`PUT` or `DELETE /api/experimental/push/device/:deviceID/session/:sessionID`).
      */
     val setPushSessionMuted: suspend (server: OpenCodeServer, deviceID: String, sessionID: String, muted: Boolean) -> Unit,
+    /** [homeAttention] split into approvals and questions; null reads [homeAttention] instead. */
+    val homeAttentionBreakdown: (suspend (server: OpenCodeServer, roots: List<OpenCodeSession>, directories: List<String>) -> OpenCodeAttention)? = null,
+    /** Every running background job on the server; null skips the read. */
+    val allRunningJobs: (suspend (server: OpenCodeServer) -> List<OpenCodeJob>)? = null,
 ) {
     companion object Key : DependencyKey<OpenCodeClient> {
         /** The cache key [cachedMarkdownImage] takes for a Markdown image on `server`. */
@@ -354,6 +375,8 @@ data class OpenCodeClient(
             homeSnapshot = ::requestHomeSnapshotSharingWindows,
             activeSessionParents = ::requestActiveSessionParents,
             homeAttention = ::requestHomeAttentionSharingWindows,
+            homeAttentionBreakdown = ::requestHomeAttentionBreakdownSharingWindows,
+            allRunningJobs = ::requestAllRunningJobs,
             searchSessions = ::requestSearchSessions,
             sessionPage = ::requestSessionPage,
             transcript = ::requestTranscript,
@@ -380,6 +403,8 @@ data class OpenCodeClient(
             cancelPendingInput = ::requestCancelPendingInput,
             getPermission = ::requestGetPermission,
             replyPermission = ::requestReplyPermission,
+            savedPermissions = ::requestSavedPermissions,
+            deleteSavedPermission = ::requestDeleteSavedPermission,
             replyForm = ::requestReplyForm,
             cancelForm = ::requestCancelForm,
             getSession = ::requestGetSession,
@@ -388,6 +413,9 @@ data class OpenCodeClient(
             cancelJob = ::requestCancelJob,
             goal = ::requestGoal,
             generate = ::requestGenerate,
+            transcriptionModels = ::requestTranscriptionModels,
+            transcriptionSupport = ::requestTranscriptionSupport,
+            transcribe = ::requestTranscription,
             shell = ::requestShell,
             shellOutput = ::requestShellOutput,
             stopShell = ::requestStopShell,
@@ -481,6 +509,8 @@ data class OpenCodeClient(
                     cancelPendingInput = { _, _, _ -> unimplemented("cancelPendingInput") },
                     getPermission = { _, _, _ -> unimplemented("getPermission") },
                     replyPermission = { _, _, _, _, _ -> unimplemented("replyPermission") },
+                    savedPermissions = { _, _, _ -> emptyList() },
+                    deleteSavedPermission = { _, _ -> },
                     replyForm = { _, _, _, _ -> unimplemented("replyForm") },
                     cancelForm = { _, _, _, _ -> unimplemented("cancelForm") },
                     getSession = { _, _ -> unimplemented("getSession") },
@@ -489,6 +519,9 @@ data class OpenCodeClient(
                     cancelJob = { _, _ -> },
                     goal = { _, _, _ -> null },
                     generate = { _, _, _ -> unimplemented("generate") },
+                    transcriptionModels = { _, _ -> unimplemented("transcriptionModels") },
+                    transcriptionSupport = { unimplemented("transcriptionSupport") },
+                    transcribe = { _, _ -> unimplemented("transcribe") },
                     shell = { _, _, _ -> unimplemented("shell") },
                     shellOutput = { _, _, _, _, _ -> unimplemented("shellOutput") },
                     stopShell = { _, _, _ -> unimplemented("stopShell") },

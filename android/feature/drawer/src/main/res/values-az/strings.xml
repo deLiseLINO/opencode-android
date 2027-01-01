@@ -28,11 +28,8 @@
     <string name="drawer_shortcut_previous">Əvvəlki sessiya</string>
     <string name="drawer_shortcut_next">Növbəti sessiya</string>
 
-    <!-- Archived page -->
+    <!-- Archived search results -->
     <string name="drawer_archived">Arxivlənmiş</string>
-    <string name="drawer_archived_search_placeholder">Arxivdə axtar</string>
-    <string name="drawer_archived_empty">Arxivlənmiş sessiya yoxdur</string>
-    <string name="drawer_no_results">Nəticə yoxdur</string>
 
     <!-- Session row actions -->
     <string name="drawer_row_selected">Seçilib</string>
@@ -144,6 +141,7 @@
     <string name="drawer_row_needs_input_state">Müdaxiləniz lazımdır</string>
     <string name="drawer_row_working_state">İşləyir</string>
     <string name="drawer_row_unread_state">Oxunmamış</string>
+    <string name="drawer_row_failed_state">Uğursuz oldu</string>
     <string name="drawer_row_unsent_failed_state">Göndərmək mümkün olmadı</string>
     <string name="drawer_row_unsent_sending_state">Göndərilir</string>
 
@@ -200,4 +198,32 @@
     <string name="drawer_inbox_home_expanded">Expanded</string>
     <string name="drawer_inbox_home_collapsed">Collapsed</string>
     <string name="drawer_inbox_home_empty">Sessions you work on will appear here</string>
+    <string name="drawer_no_results">Nəticə yoxdur</string>
+
+    <!-- Sidebar sort, sections and hide -->
+    <string name="drawer_sidebar_sort_recent">Ən son</string>
+    <string name="drawer_sidebar_sort_manual">Əl ilə</string>
+    <string name="drawer_sidebar_hidden_until_reply">Cavaba qədər gizlədilib</string>
+    <string name="drawer_sidebar_sort">Sırala</string>
+    <string name="drawer_sidebar_sections">Bölmələr</string>
+    <string name="drawer_sidebar_new_section">Yeni bölmə</string>
+    <string name="drawer_sidebar_new_section_ellipsis">Yeni bölmə…</string>
+    <string name="drawer_sidebar_rename_section">Bölmənin adını dəyiş</string>
+    <string name="drawer_sidebar_remove_section">Bölməni sil</string>
+    <string name="drawer_sidebar_remove_from_section">Bölmədən çıxar</string>
+    <string name="drawer_sidebar_move_to_section">Bölməyə köçür</string>
+    <string name="drawer_sidebar_section_name_placeholder">Bölmə adı</string>
+    <string name="drawer_sidebar_create">Yarat</string>
+    <string name="drawer_sidebar_rename_named">Adını dəyiş: %1$s</string>
+    <string name="drawer_sidebar_remove_named">Sil: %1$s</string>
+    <string name="drawer_sidebar_hide_all">Hamısını gizlət</string>
+    <string name="drawer_sidebar_hide_session">Sessiyanı gizlət</string>
+    <string name="drawer_sidebar_hide_1h">1 saatlıq</string>
+    <string name="drawer_sidebar_hide_4h">4 saatlıq</string>
+    <string name="drawer_sidebar_hide_1d">1 günlük</string>
+    <string name="drawer_sidebar_hide_1w">1 həftəlik</string>
+    <string name="drawer_sidebar_hide_until_reply">Cavaba qədər</string>
+    <string name="drawer_sidebar_hide_forever">Həmişəlik</string>
+    <string name="drawer_sidebar_move_up">Yuxarı köçür</string>
+    <string name="drawer_sidebar_move_down">Aşağı köçür</string>
 </resources>

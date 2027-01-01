@@ -78,7 +78,25 @@
     <string name="composer_request_summary_show_command_action">បង្ហាញពាក្យបញ្ជាពេញលេញ</string>
     <string name="composer_request_summary_show_details_action">បង្ហាញព័ត៌មានលម្អិតទាំងអស់</string>
     <string name="composer_request_allow_once">អនុញ្ញាតម្តង</string>
+    <string name="composer_request_allow">អនុញ្ញាត</string>
     <string name="composer_request_sending_description">កំពុងផ្ញើ</string>
+    <string name="composer_permission_command">ដំណើរការពាក្យបញ្ជានេះ?</string>
+    <string name="composer_permission_commands">ដំណើរការពាក្យបញ្ជាទាំងនេះ?</string>
+    <string name="composer_permission_read">អានឯកសារនេះ?</string>
+    <string name="composer_permission_reads">អានឯកសារទាំងនេះ?</string>
+    <string name="composer_permission_edit">កែសម្រួលឯកសារនេះ?</string>
+    <string name="composer_permission_edits">កែសម្រួលឯកសារទាំងនេះ?</string>
+    <string name="composer_permission_directory">ចូលប្រើថតខាងក្រៅនេះ?</string>
+    <string name="composer_permission_fetch">ទាញយក URL នេះ?</string>
+    <string name="composer_permission_api">ហៅ OpenCode API?</string>
+    <string name="composer_permission_search">ស្វែងរកគេហទំព័រ?</string>
+    <string name="composer_permission_glob">ស្វែងរកឯកសារដែលត្រូវគ្នា?</string>
+    <string name="composer_permission_grep">ស្វែងរកមាតិកាឯកសារ?</string>
+    <string name="composer_permission_skill">ផ្ទុកជំនាញនេះ?</string>
+    <string name="composer_permission_question">សួរសំណួរ?</string>
+    <string name="composer_permission_todos">ធ្វើបច្ចុប្បន្នភាពបញ្ជីកិច្ចការ?</string>
+    <string name="composer_permission_task">ចាប់ផ្ដើមភ្នាក់ងាររងនេះ?</string>
+    <string name="composer_permission_tool">អនុញ្ញាត %1$s?</string>
 
     <!-- Request review sheet -->
     <string name="composer_review_requested_by">ស្នើដោយ %1$s</string>
@@ -181,6 +199,12 @@
     <string name="composer_dictation_locale_unsupported">មិនទាន់អាចបញ្ចូលអត្ថបទដោយសំឡេងជាភាសារបស់អ្នកបានទេ។</string>
     <string name="composer_dictation_audio_unavailable">ការបញ្ចូលអត្ថបទដោយសំឡេងមិនអាចចាប់ផ្តើមសម័យសំឡេងបានទេ។</string>
     <string name="composer_dictation_recognizer_failed">មិនអាចបម្លែងសំឡេងទៅជាអត្ថបទបាន</string>
+    <string name="composer_dictation_timed_out">មិនអាចបម្លែងសំឡេងជាអក្សរបានទេ។ សំណើអស់ពេល។</string>
+    <string name="composer_dictation_model_missing">ជ្រើសរើសម៉ូដែលបម្លែងសំឡេងជាអក្សរនៅក្នុងការកំណត់។</string>
+    <string name="composer_dictation_audio_too_long">សំឡេងដែលបានថតវែងពេកមិនអាចបម្លែងជាអក្សរបានទេ។</string>
+    <string name="composer_dictation_server_failed">មិនអាចបម្លែងសំឡេងជាអក្សរបានទេ។</string>
+    <string name="composer_dictation_no_server">ភ្ជាប់ទៅម៉ាស៊ីនមេ OpenCode ដើម្បីប្រើការបញ្ចូលដោយសំឡេងពីចម្ងាយ។</string>
+    <string name="composer_dictation_retry_missing">មិនអាចព្យាយាមបញ្ចូលដោយសំឡេងម្តងទៀតបានទេ។ សំឡេងដែលបានថតលែងមានទៀតហើយ។</string>
 
     <!-- File attachments -->
     <string name="composer_file_uploading_description">កំពុងផ្ទុកឡើង, %1$s</string>

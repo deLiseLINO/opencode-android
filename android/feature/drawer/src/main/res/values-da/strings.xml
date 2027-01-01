@@ -28,11 +28,8 @@
     <string name="drawer_shortcut_previous">Forrige session</string>
     <string name="drawer_shortcut_next">Næste session</string>
 
-    <!-- Archived page -->
+    <!-- Archived search results -->
     <string name="drawer_archived">Arkiveret</string>
-    <string name="drawer_archived_search_placeholder">Søg i arkiverede</string>
-    <string name="drawer_archived_empty">Ingen arkiverede sessioner</string>
-    <string name="drawer_no_results">Ingen resultater</string>
 
     <!-- Session row actions -->
     <string name="drawer_row_selected">Valgt</string>
@@ -144,6 +141,7 @@
     <string name="drawer_row_needs_input_state">Dit input er nødvendigt</string>
     <string name="drawer_row_working_state">Arbejder</string>
     <string name="drawer_row_unread_state">Ulæst</string>
+    <string name="drawer_row_failed_state">Mislykkedes</string>
     <string name="drawer_row_unsent_failed_state">Kunne ikke sende</string>
     <string name="drawer_row_unsent_sending_state">Sender</string>
 
@@ -200,4 +198,32 @@
     <string name="drawer_inbox_home_expanded">Expanded</string>
     <string name="drawer_inbox_home_collapsed">Collapsed</string>
     <string name="drawer_inbox_home_empty">Sessions you work on will appear here</string>
+    <string name="drawer_no_results">Ingen resultater</string>
+
+    <!-- Sidebar sort, sections and hide -->
+    <string name="drawer_sidebar_sort_recent">Seneste</string>
+    <string name="drawer_sidebar_sort_manual">Manuel</string>
+    <string name="drawer_sidebar_hidden_until_reply">Skjult indtil svar</string>
+    <string name="drawer_sidebar_sort">Sortér</string>
+    <string name="drawer_sidebar_sections">Sektioner</string>
+    <string name="drawer_sidebar_new_section">Ny sektion</string>
+    <string name="drawer_sidebar_new_section_ellipsis">Ny sektion…</string>
+    <string name="drawer_sidebar_rename_section">Omdøb sektion</string>
+    <string name="drawer_sidebar_remove_section">Fjern sektion</string>
+    <string name="drawer_sidebar_remove_from_section">Fjern fra sektion</string>
+    <string name="drawer_sidebar_move_to_section">Flyt til sektion</string>
+    <string name="drawer_sidebar_section_name_placeholder">Sektionsnavn</string>
+    <string name="drawer_sidebar_create">Opret</string>
+    <string name="drawer_sidebar_rename_named">Omdøb %1$s</string>
+    <string name="drawer_sidebar_remove_named">Fjern %1$s</string>
+    <string name="drawer_sidebar_hide_all">Skjul alle</string>
+    <string name="drawer_sidebar_hide_session">Skjul session</string>
+    <string name="drawer_sidebar_hide_1h">I 1 time</string>
+    <string name="drawer_sidebar_hide_4h">I 4 timer</string>
+    <string name="drawer_sidebar_hide_1d">I 1 dag</string>
+    <string name="drawer_sidebar_hide_1w">I 1 uge</string>
+    <string name="drawer_sidebar_hide_until_reply">Indtil svar</string>
+    <string name="drawer_sidebar_hide_forever">For altid</string>
+    <string name="drawer_sidebar_move_up">Flyt op</string>
+    <string name="drawer_sidebar_move_down">Flyt ned</string>
 </resources>

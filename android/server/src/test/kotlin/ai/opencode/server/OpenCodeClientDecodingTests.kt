@@ -13,6 +13,7 @@ import ai.opencode.server.live.OpenCodeReadCache
 import ai.opencode.server.live.ParsedMessageCache
 import ai.opencode.server.live.decodeTranscript
 import ai.opencode.server.live.decodeTranscriptPage
+import ai.opencode.server.model.OpenCodeAttention
 import ai.opencode.server.model.OpenCodeAutocompleteAgent
 import ai.opencode.server.model.OpenCodeCompaction
 import ai.opencode.server.model.OpenCodeDelivery
@@ -30,6 +31,7 @@ import ai.opencode.server.model.OpenCodePromptSource
 import ai.opencode.server.model.OpenCodeQuestion
 import ai.opencode.server.model.OpenCodeRunError
 import ai.opencode.server.model.OpenCodeSession
+import ai.opencode.server.model.OpenCodeSessionOutcome
 import ai.opencode.server.model.OpenCodeToolCall
 import ai.opencode.server.model.OpenCodeTranscriptItem
 import ai.opencode.server.model.SessionActivity
@@ -224,6 +226,59 @@ class OpenCodeClientDecodingTests {
             val session = OpenCodeClient.liveValue.getSession(fixture.server, "ses_archived")
             assertEquals(1789440124000L, session.archivedMilliseconds)
         }
+    }
+
+    @Test
+    fun sessionOutcomeDecodesAndSurvivesTheCache() = runTest {
+        val cases = listOf(
+            "\"failed\"" to OpenCodeSessionOutcome.Failed,
+            "\"succeeded\"" to OpenCodeSessionOutcome.Succeeded,
+            "\"interrupted\"" to OpenCodeSessionOutcome.Interrupted,
+            "\"paused\"" to null,
+            "7" to null,
+            "null" to null,
+        )
+        val json = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true }
+        for ((raw, expected) in cases) {
+            val fixture = WireFixture {
+                Reply.Json(200, """{"data":{"id":"ses_1","projectID":"p","outcome":$raw,"location":{"directory":"/project"},"time":{"updated":1000}}}""")
+            }
+            withFixture(fixture) {
+                val session = OpenCodeClient.liveValue.getSession(fixture.server, "ses_1")
+                assertEquals(raw, expected, session.outcome)
+                val encoded = json.encodeToString(OpenCodeSession.serializer(), session)
+                assertEquals(session, json.decodeFromString(OpenCodeSession.serializer(), encoded))
+            }
+        }
+    }
+
+    @Test
+    fun cachedHomeSnapshotAttentionIsOptional() {
+        val json = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true }
+        val older = """{"serverID":"s","snapshot":{"projects":[],"sessions":[],"activeSessionIDs":[]}}"""
+        val cache = json.decodeFromString(CachedHomeSnapshot.serializer(), older)
+        assertNull(cache.attentionSessionIDs)
+        assertNull(cache.questionSessionIDs)
+        val waiting = cache.copy(attentionSessionIDs = setOf("a", "b"), questionSessionIDs = setOf("b"))
+        val encoded = json.encodeToString(CachedHomeSnapshot.serializer(), waiting)
+        assertEquals(waiting, json.decodeFromString(CachedHomeSnapshot.serializer(), encoded))
+    }
+
+    @Test
+    fun homeAttentionBreakdownLetsApprovalsWin() = runTest {
+        val child = """{"data":{"id":"ses_child","parentID":"ses_both","projectID":"p","location":{"directory":"/project"},"time":{"updated":1000}}}"""
+        val fixture = pendingRequestsFixture(mapOf("GET /api/session/ses_child" to Reply.Json(200, child)))
+        val roots = listOf("ses_root", "ses_both", "ses_other").map {
+            OpenCodeSession(id = it, serverTitle = it, projectID = "p", directory = "/project", updatedAt = Instant.EPOCH)
+        }
+        withFixture(fixture) {
+            val client = OpenCodeClient.liveValue
+            val attention = client.homeAttentionBreakdown!!(fixture.server, roots, listOf("/project"))
+            assertEquals(setOf("ses_both", "ses_other"), attention.approvals)
+            assertEquals(setOf("ses_root"), attention.questions)
+            assertEquals(attention.all, client.homeAttention(fixture.server, roots, listOf("/project")))
+        }
+        assertEquals(emptySet<String>(), OpenCodeAttention(approvals = setOf("a"), questions = setOf("a")).questions)
     }
 
     @Test
@@ -1220,6 +1275,35 @@ class OpenCodeClientDecodingTests {
                 }
             }
             assertEquals(emptyList<String>(), fixture.requests.map { it.route })
+        }
+    }
+
+    @Test
+    fun savedPermissionsListAndDeleteUseExpectedRoutesAndRejectUnsafeIDs() = runTest {
+        val body = """{"data":[{"id":"psv_1","projectID":"prj_1","action":"shell","resource":"npm *","time":{"created":1700000000000,"updated":1700000000000}}]}"""
+        val fixture = WireFixture {
+            when (it.route) {
+                "GET /api/permission/saved" -> Reply.Json(200, body)
+                "DELETE /api/permission/saved/psv_1" -> Reply.status(204)
+                else -> Reply.status(404)
+            }
+        }
+        withFixture(fixture) {
+            val client = OpenCodeClient.liveValue
+            val saved = client.savedPermissions(fixture.server, "/tmp/repo", "prj_1")
+            assertEquals(1, saved.size)
+            assertEquals("psv_1", saved[0].id)
+            assertEquals("prj_1", saved[0].projectID)
+            assertEquals("shell", saved[0].action)
+            assertEquals("npm *", saved[0].resource)
+            client.deleteSavedPermission(fixture.server, "psv_1")
+            for (unsafe in listOf("", ".", "..", "psv_1/../x", "psv 1")) {
+                expectClientError { client.deleteSavedPermission(fixture.server, unsafe) }
+            }
+            assertEquals(listOf("GET /api/permission/saved", "DELETE /api/permission/saved/psv_1"), fixture.requests.map { it.route })
+            val query = fixture.requests[0].url.query.orEmpty()
+            assertTrue(query, query.contains("projectID=prj_1"))
+            assertTrue(query, query.contains("location%5Bdirectory%5D=") || query.contains("location[directory]="))
         }
     }
 

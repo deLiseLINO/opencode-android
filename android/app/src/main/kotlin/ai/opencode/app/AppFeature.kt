@@ -32,6 +32,7 @@ import ai.opencode.feature.drawer.OtherServerFeed
 import ai.opencode.feature.drawer.keepingDraft
 import ai.opencode.feature.drawer.keepingSettings
 import ai.opencode.feature.drawer.persistingSnapshot
+import ai.opencode.feature.drawer.restoringCachedAttention
 import ai.opencode.feature.media.BrowserFeature
 import ai.opencode.feature.session.SessionFeature
 import ai.opencode.feature.session.hasLiveDictation
@@ -329,7 +330,7 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
                 // A restored Home reconnects, and its cached run state expires on its own.
                 val home = state.home ?: return state
                 return state.copy(
-                    home = home.copy(
+                    home = home.restoringCachedAttention(cache).copy(
                         connection = home.connection.copy(
                             connectionStatus = HomeConnectionFeature.State.ConnectionStatus.reconnecting,
                             lastKnownActivityDeadline = HomeFeature.lastKnownActivityDeadline(cache?.capturedAt, dependency(HomeSnapshotDate).now()),

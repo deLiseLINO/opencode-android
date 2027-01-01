@@ -10,8 +10,17 @@ import ai.opencode.feature.drawer.ServerSwapTarget
 import ai.opencode.feature.drawer.ServerSwitchNote
 import ai.opencode.feature.drawer.drawerListFooter
 import ai.opencode.feature.drawer.drawerSessions
-import ai.opencode.feature.drawer.hiddenSessionIDs
+import ai.opencode.feature.drawer.SidebarHideRules
+import ai.opencode.feature.drawer.SidebarHiddenEntry
+import ai.opencode.feature.drawer.SidebarProjection
+import ai.opencode.feature.drawer.SidebarSection
+import ai.opencode.feature.drawer.SidebarSectionID
+import ai.opencode.feature.drawer.SidebarSort
+import ai.opencode.feature.drawer.archivedSearchResults
+import ai.opencode.feature.drawer.effectiveHiddenEntries
+import ai.opencode.feature.drawer.isPinned
 import ai.opencode.feature.drawer.placeholderSession
+import ai.opencode.feature.drawer.recentSessionsFirst
 import ai.opencode.feature.drawer.statusSnapshot
 import ai.opencode.feature.drawer.style.DrawerSectionHeaderKind
 import ai.opencode.server.OpenCodeServer
@@ -32,8 +41,6 @@ enum class DrawerListSection { top, pinned, recents }
 sealed interface DrawerListItem {
     data object CatchUp : DrawerListItem
     data object WhatsNew : DrawerListItem
-    /** Under Catch Up while the server has archived sessions. */
-    data object Archived : DrawerListItem
     data class Header(val kind: DrawerSectionHeaderKind) : DrawerListItem
     data class Session(val id: String) : DrawerListItem
     data object Empty : DrawerListItem
@@ -47,13 +54,13 @@ sealed interface DrawerListItem {
     data class ProjectHeader(val projectID: String) : DrawerListItem
     /** Session List Options: under a project's first sessions while it has more. */
     data class ShowMore(val projectID: String, val count: Int) : DrawerListItem
+    data class UserSectionHeader(val sectionID: String) : DrawerListItem
 
     /** A stable `LazyColumn` key. */
     val key: String
         get() = when (this) {
             CatchUp -> "catch-up"
             WhatsNew -> "whats-new"
-            Archived -> "archived"
             is Header -> "header-${kind.name}"
             is Session -> "session-$id"
             Empty -> "empty"
@@ -62,6 +69,7 @@ sealed interface DrawerListItem {
             ServerNote -> "server-note"
             is ProjectHeader -> "project-$projectID"
             is ShowMore -> "show-more-$projectID"
+            is UserSectionHeader -> "header-section-$sectionID"
         }
 }
 
@@ -95,7 +103,7 @@ data class DrawerListRow(
     val selected: Boolean,
     val indicator: Indicator,
     val muted: Boolean,
-    /** Hidden from the list; it shows only while searching. */
+    /** Shown in the Hidden section, or found by a search. */
     val hidden: Boolean = false,
     val unread: Boolean,
     val isLifted: Boolean,
@@ -117,23 +125,36 @@ data class DrawerListRow(
     val isLastInGroup: Boolean = false,
     /** Row layout. */
     val design: DrawerRowDesign,
+    val hiddenUntilReply: Boolean = false,
+    val canHide: Boolean = false,
+    val canUnhide: Boolean = hidden,
+    val isPinned: Boolean = isPinnedSection,
+    val canMoveUp: Boolean = false,
+    val canMoveDown: Boolean = false,
+    val archived: Boolean = false,
 ) {
     enum class Unsent { Sending, Failed }
 
     val groupID: String? get() = project?.id
 
+    /** What the row's mark and status group show: a failed unsent message outranks all but attention. */
+    internal val shownIndicator: Indicator
+        get() = if (unsent == Unsent.Failed && indicator != Indicator.attention) Indicator.failed else indicator
+
     /** TalkBack's state for the row. */
     val accessibilityValue: String
         get() {
             val parts = mutableListOf<String>()
-            if (isPinnedSection) parts += localized(R.string.drawer_row_pinned_state)
+            if (isPinned) parts += localized(R.string.drawer_row_pinned_state)
             if (muted) parts += localized(R.string.drawer_row_muted_state)
-            if (hidden) parts += localized(R.string.drawer_row_hidden_state)
+            if (hidden) parts += localized(if (hiddenUntilReply) R.string.drawer_sidebar_hidden_until_reply else R.string.drawer_row_hidden_state)
+            if (archived) parts += localized(R.string.drawer_archived)
             if (unsent == Unsent.Failed) parts += localized(R.string.drawer_row_unsent_failed_state)
             if (unsent == Unsent.Sending) parts += localized(R.string.drawer_row_unsent_sending_state)
             val status = when (indicator) {
                 Indicator.attention -> localized(R.string.drawer_row_needs_input_state)
                 Indicator.running -> if (unsent == null) localized(R.string.drawer_row_working_state) else ""
+                Indicator.failed -> localized(R.string.drawer_row_failed_state)
                 Indicator.unread -> localized(R.string.drawer_row_unread_state)
                 Indicator.none -> ""
             }
@@ -187,7 +208,11 @@ data class DrawerSectionHeaderState(
     val showsCount: Boolean = true,
     val hiddenMark: DrawerHiddenMark? = null,
     val hasOptions: Boolean = false,
+    val manual: Boolean = false,
+    val hideableIDs: List<String> = emptyList(),
 )
+
+data class DrawerUserSection(val id: String, val name: String, val header: DrawerSectionHeaderState)
 
 /** A project over its sessions. */
 data class DrawerProjectGroup(
@@ -199,6 +224,7 @@ data class DrawerProjectGroup(
     val hiddenCount: Int = 0,
     val showsCount: Boolean = true,
     val hiddenMark: DrawerHiddenMark? = null,
+    val hideableIDs: List<String> = emptyList(),
 )
 
 data class DrawerListModel(
@@ -206,7 +232,6 @@ data class DrawerListModel(
     val rows: Map<String, DrawerListRow> = emptyMap(),
     val headers: Map<DrawerSectionHeaderKind, DrawerSectionHeaderState> = emptyMap(),
     val shortcuts: DrawerListShortcuts = DrawerListShortcuts(),
-    val archivedCount: Int = 0,
     val serverNote: ServerSwitchNote? = null,
     val search: String = "",
     val footer: DrawerListFooter? = null,
@@ -217,6 +242,7 @@ data class DrawerListModel(
     val increasedContrast: Boolean = false,
     /** Session List Options: the projects with a header, by [DrawerListRow.groupID]. */
     val projects: Map<String, DrawerProjectGroup> = emptyMap(),
+    val userSections: Map<String, DrawerUserSection> = emptyMap(),
 ) {
     /** Every item in display order. */
     val items: List<DrawerListItem> get() = order.flatMap { sections[it].orEmpty() }
@@ -229,6 +255,7 @@ data class DrawerListModel(
         const val SECTION_RUNNING = "running"
         const val SECTION_RECENT = "recent"
         const val SECTION_PROJECTS = "projects-top"
+        const val SECTION_ARCHIVED = "archived"
 
         fun projectSectionID(serverID: String, projectID: String): String = "proj:$serverID|$projectID"
 
@@ -285,11 +312,10 @@ data class DrawerListModel(
             val shortcuts = DrawerListShortcuts(
                 catchUpCount = catchUpCount,
                 catchUpFinish = if (state.catchUpState.justFinished && catchUpCount == 0) state.catchUpState.finishes else null,
-                canMarkAllRead = catchUpSessions.any { status.indicator(it) == Indicator.unread },
+                canMarkAllRead = catchUpSessions.any { status.indicator(it).isUnreadLike },
                 showsWhatsNew = state.showsWhatsNewButton,
             )
             val searching = state.search.isNotEmpty()
-            val archivedCount = if (!searching) state.inboxSidebarStatus.archived.size else 0
 
             val top = buildList {
                 if (serverNote != null && !searching) add(DrawerListItem.ServerNote)
@@ -297,43 +323,59 @@ data class DrawerListModel(
                     add(DrawerListItem.CatchUp)
                     add(DrawerListItem.WhatsNew)
                 }
-                if (archivedCount > 0) add(DrawerListItem.Archived)
             }
 
-            // One pass for both lists.
-            val sessions = state.drawerSessions
-            val pinned = sessions.pinned
-            val recents = sessions.recents
+            val hidden = state.effectiveHiddenEntries
+            val sort = state.sidebar.preferences.sort
+            val manual = !searching && sort == SidebarSort.Manual
+            val sessions = state.drawerSessions(includingHidden = hidden.isNotEmpty())
             val rows = LinkedHashMap<String, DrawerListRow>()
             val headers = HashMap<DrawerSectionHeaderKind, DrawerSectionHeaderState>()
-            val hiddenIDs = state.hiddenSessionIDs
             val options = inputs.sessionList
+            val grouping = if (searching) SessionListGrouping.None else state.sidebar.preferences.grouping(options.grouping)
             val flatDesign = DrawerRowDesign.of(options, underProject = false)
             val projectDesign = DrawerRowDesign.of(options, underProject = true)
 
+            fun hides(session: OpenCodeSession) =
+                hidden.isNotEmpty() && SidebarProjection.isHidden(session.id, hidden, status, sort)
+            val hiddenSessions = if (hidden.isEmpty() || searching) emptyList() else
+                (sessions.pinned + sessions.recents).filter(::hides).sortedWith(recentSessionsFirst)
+            val pinned = if (hiddenSessions.isEmpty()) sessions.pinned else sessions.pinned.filterNot(::hides)
+            val recents = if (hiddenSessions.isEmpty()) sessions.recents else sessions.recents.filterNot(::hides)
+            val (claimed, unclaimed) = if (searching) emptyList<Pair<SidebarSection, List<OpenCodeSession>>>() to recents else
+                SidebarProjection.claimSections(state.sidebar.sections, state.server.persistenceID, recents, sort) { it.id }
+
             val canDragPins = !searching &&
-                options.grouping == SessionListGrouping.None &&
+                !manual &&
+                claimed.isEmpty() &&
+                grouping == SessionListGrouping.None &&
                 SECTION_PINNED !in options.collapsedSections &&
                 SECTION_RECENT !in options.collapsedSections
 
-            fun row(session: OpenCodeSession, pinned: Boolean) = DrawerListRow(
-                session = session,
-                isPinnedSection = pinned,
-                selected = inputs.selectedSessionID == session.id,
-                indicator = status.indicator(session),
-                muted = status.isMuted(session.id),
-                hidden = session.id in hiddenIDs,
-                unread = status.isUnread(session),
-                isLifted = liftedID == session.id,
-                time = timestamp(session.updatedAt, now),
-                project = project(session, state.projects),
-                server = state.server,
-                reducedMotion = inputs.reducedMotion,
-                increasedContrast = inputs.increasedContrast,
-                checked = if (inputs.checkedIDs.isEmpty()) null else session.id in inputs.checkedIDs,
-                draggable = canDragPins,
-                design = flatDesign,
-            )
+            fun row(session: OpenCodeSession, pinned: Boolean, isHidden: Boolean = searching && session.id in hidden): DrawerListRow {
+                val untilReply = isHidden && hidden[session.id] is SidebarHiddenEntry.UntilReply
+                return DrawerListRow(
+                    session = session,
+                    isPinnedSection = pinned,
+                    selected = inputs.selectedSessionID == session.id,
+                    indicator = status.indicator(session),
+                    muted = status.isMuted(session.id),
+                    hidden = isHidden,
+                    unread = status.isUnread(session),
+                    isLifted = liftedID == session.id,
+                    time = timestamp(session.updatedAt, now),
+                    project = project(session, state.projects),
+                    server = state.server,
+                    reducedMotion = inputs.reducedMotion,
+                    increasedContrast = inputs.increasedContrast,
+                    checked = if (inputs.checkedIDs.isEmpty()) null else session.id in inputs.checkedIDs,
+                    draggable = canDragPins,
+                    design = if (untilReply) flatDesign.copy(twoLine = true) else flatDesign,
+                    hiddenUntilReply = untilReply,
+                    canHide = sort == SidebarSort.Recent && session.id !in hidden,
+                    canUnhide = session.id in hidden,
+                )
+            }
 
             val pinnedIDs = HashSet<String>()
             val pinnedRows = mutableListOf<DrawerListRow>()
@@ -371,15 +413,70 @@ data class DrawerListModel(
             val pinnedItems = mutableListOf<DrawerListItem>()
             val recentItems = mutableListOf<DrawerListItem>()
             val projects = HashMap<String, DrawerProjectGroup>()
+            val userSections = HashMap<String, DrawerUserSection>()
 
             val history = mutableListOf<DrawerListRow>()
             history += unsentRows
-            for (session in recents) {
+            val ordered = if (manual) unclaimed.sortedWith(SidebarProjection.manualComparator(state.sidebar.manualOrder[state.server.persistenceID].orEmpty())) else unclaimed
+            for (session in ordered) {
                 if (session.id !in pinnedIDs) history += row(session, pinned = false)
+            }
+
+            fun movable(entries: List<DrawerListRow>): List<DrawerListRow> {
+                if (!manual) return entries
+                val first = entries.indexOfFirst { it.unsent == null }
+                return entries.mapIndexed { i, entry ->
+                    if (entry.unsent != null) entry else entry.copy(canMoveUp = i > first, canMoveDown = i < entries.lastIndex)
+                }
+            }
+
+            fun hideable(entries: List<DrawerListRow>): List<String> {
+                if (searching || manual) return emptyList()
+                return entries.filter {
+                    it.unsent == null && it.canHide && it.session.id !in status.busy && it.session.id !in status.attention &&
+                        SidebarHideRules.canHideInBulk(it.indicator, grouping)
+                }.map { it.session.id }
+            }
+
+            fun fold(entries: List<DrawerListRow>, collapsed: Boolean, keepSelected: Boolean): FoldedRows {
+                val folded = foldRows(entries, collapsed, keepSelected)
+                return if (manual && collapsed && entries.any { !it.selected && it.shownIndicator == Indicator.running }) {
+                    folded.copy(hiddenMark = DrawerHiddenMark.Working)
+                } else {
+                    folded
+                }
             }
 
             var firstSection = pinnedRows.isEmpty()
             var placedOptions = false
+
+            fun header(
+                sectionID: String,
+                folded: FoldedRows,
+                collapsed: Boolean,
+                hideableIDs: List<String> = emptyList(),
+                hasOptions: Boolean = false,
+            ) =
+                DrawerSectionHeaderState(
+                    sectionID = sectionID,
+                    isFirst = firstSection,
+                    isStatic = searching,
+                    collapsed = collapsed,
+                    hiddenCount = folded.hiddenCount,
+                    showsCount = options.showsCount,
+                    hiddenMark = folded.hiddenMark,
+                    hasOptions = hasOptions,
+                    manual = manual,
+                    hideableIDs = hideableIDs,
+                )
+
+            fun place(folded: FoldedRows) {
+                firstSection = false
+                for (entry in folded.visible) {
+                    rows[entry.session.id] = entry
+                    recentItems += DrawerListItem.Session(entry.session.id)
+                }
+            }
 
             fun addSection(
                 kind: DrawerSectionHeaderKind,
@@ -389,27 +486,23 @@ data class DrawerListModel(
             ) {
                 if (entries.isEmpty()) return
                 val collapsed = !searching && sectionID in options.collapsedSections
-                val folded = foldRows(entries, collapsed, keepSelected)
-                headers[kind] = DrawerSectionHeaderState(
-                    sectionID = sectionID,
-                    isFirst = firstSection,
-                    isStatic = searching,
-                    collapsed = collapsed,
-                    hiddenCount = folded.hiddenCount,
-                    showsCount = options.showsCount,
-                    hiddenMark = folded.hiddenMark,
-                    hasOptions = !searching && !placedOptions,
-                )
+                val folded = fold(movable(entries), collapsed, keepSelected)
+                val hideableIDs = if (kind == DrawerSectionHeaderKind.Recent) hideable(entries) else emptyList()
+                headers[kind] = header(sectionID, folded, collapsed, hideableIDs, hasOptions = !searching && !placedOptions)
                 recentItems += DrawerListItem.Header(kind)
                 placedOptions = true
-                firstSection = false
-                for (entry in folded.visible) {
-                    rows[entry.session.id] = entry
-                    recentItems += DrawerListItem.Session(entry.session.id)
-                }
+                place(folded)
             }
 
-            val grouping = if (searching) SessionListGrouping.None else options.grouping
+            for ((section, members) in claimed) {
+                val sectionID = SidebarSectionID.user(section.id)
+                val collapsed = sectionID in options.collapsedSections
+                val folded = fold(movable(members.map { row(it, pinned = false) }), collapsed, keepSelected = true)
+                userSections[section.id] = DrawerUserSection(section.id, section.name, header(sectionID, folded, collapsed))
+                recentItems += DrawerListItem.UserSectionHeader(section.id)
+                place(folded)
+            }
+
             when (grouping) {
                 SessionListGrouping.None -> {
                     addSection(DrawerSectionHeaderKind.Recent, SECTION_RECENT, history, keepSelected = true)
@@ -419,17 +512,15 @@ data class DrawerListModel(
                     val running = mutableListOf<DrawerListRow>()
                     val idle = mutableListOf<DrawerListRow>()
                     for (entry in history) {
-                        when {
-                            entry.indicator == Indicator.attention -> unread += entry
-                            entry.unsent == DrawerListRow.Unsent.Failed || entry.indicator == Indicator.unread -> unread += entry
-                            entry.indicator == Indicator.running -> running += entry
-                            else -> idle += entry
+                        when (entry.shownIndicator) {
+                            Indicator.attention, Indicator.failed, Indicator.unread -> unread += entry
+                            Indicator.running -> running += entry
+                            Indicator.none -> idle += entry
                         }
                     }
-                    unread.sortWith(
-                        compareBy<DrawerListRow> { if (it.indicator == Indicator.attention) 0 else 1 }
-                            .thenByDescending { it.session.updatedAt },
-                    )
+                    val questions = state.questionSessionIDs
+                    unread.sortWith(compareBy<DrawerListRow> { UnreadTier.of(it, questions) }.thenBy(recentSessionsFirst) { it.session })
+                    running.sortWith(compareBy<DrawerListRow> { busyStart(it.session) }.thenBy { it.session.id })
                     addSection(DrawerSectionHeaderKind.Unread, SECTION_UNREAD, unread, keepSelected = true)
                     addSection(DrawerSectionHeaderKind.Running, SECTION_RUNNING, running, keepSelected = false)
                     addSection(DrawerSectionHeaderKind.Recent, SECTION_RECENT, idle, keepSelected = true)
@@ -459,12 +550,12 @@ data class DrawerListModel(
                     }
                     for (i in sortedIDs.indices) {
                         val groupID = sortedIDs[i]
-                        val entries = groups.getValue(groupID)
+                        val entries = movable(groups.getValue(groupID))
                         val sample = groupMeta.getValue(groupID)
                         val groupProject = sample.project ?: continue
                         val sectionID = projectSectionID(sample.server.persistenceID, groupProject.id)
                         val collapsed = sectionID in options.collapsedSections
-                        val folded = foldRows(entries, collapsed, keepSelected = true)
+                        val folded = fold(entries, collapsed, keepSelected = true)
                         projects[groupID] = DrawerProjectGroup(
                             project = groupProject,
                             server = sample.server,
@@ -474,6 +565,7 @@ data class DrawerListModel(
                             hiddenCount = folded.hiddenCount,
                             showsCount = options.showsCount,
                             hiddenMark = folded.hiddenMark,
+                            hideableIDs = hideable(entries),
                         )
                         recentItems += DrawerListItem.ProjectHeader(groupID)
                         if (folded.visible.isNotEmpty()) {
@@ -504,7 +596,7 @@ data class DrawerListModel(
 
             if (pinnedRows.isNotEmpty()) {
                 val collapsed = !searching && SECTION_PINNED in options.collapsedSections
-                val folded = foldRows(pinnedRows, collapsed, keepSelected = true)
+                val folded = fold(pinnedRows, collapsed, keepSelected = true)
                 headers[DrawerSectionHeaderKind.Pinned] = DrawerSectionHeaderState(
                     sectionID = SECTION_PINNED,
                     isFirst = true,
@@ -515,6 +607,7 @@ data class DrawerListModel(
                     hiddenMark = folded.hiddenMark,
                     hasOptions = !searching && !placedOptions,
                 )
+                placedOptions = true
                 pinnedItems += DrawerListItem.Header(DrawerSectionHeaderKind.Pinned)
                 for (entry in folded.visible) {
                     rows[entry.session.id] = entry
@@ -522,7 +615,54 @@ data class DrawerListModel(
                 }
             }
 
-            if (pinnedRows.isEmpty() && history.isEmpty() && (searching || state.hasConnected) && state.drawerListFooter == null) {
+            if (!placedOptions && (claimed.isNotEmpty() || hiddenSessions.isNotEmpty())) {
+                val kind = if (grouping == SessionListGrouping.Project) DrawerSectionHeaderKind.Projects else DrawerSectionHeaderKind.Recent
+                headers[kind] = DrawerSectionHeaderState(
+                    sectionID = if (kind == DrawerSectionHeaderKind.Projects) SECTION_PROJECTS else SECTION_RECENT,
+                    isFirst = firstSection,
+                    isStatic = true,
+                    hasOptions = true,
+                    manual = manual,
+                )
+                recentItems += DrawerListItem.Header(kind)
+                firstSection = false
+            }
+
+            if (hiddenSessions.isNotEmpty()) {
+                val collapsed = SidebarSectionID.isCollapsed(SidebarSectionID.hidden, options.collapsedSections)
+                val entries = hiddenSessions.map {
+                    row(it, pinned = false, isHidden = true).copy(draggable = false, isPinned = state.isPinned(it.id))
+                }
+                val folded = foldRows(entries, collapsed, keepSelected = false).copy(hiddenMark = null)
+                headers[DrawerSectionHeaderKind.Hidden] = header(SidebarSectionID.hidden, folded, collapsed)
+                recentItems += DrawerListItem.Header(DrawerSectionHeaderKind.Hidden)
+                place(folded)
+            }
+
+            val archived = if (searching) state.archivedSearchResults().filter { it.id !in rows } else emptyList()
+            if (archived.isNotEmpty()) {
+                headers[DrawerSectionHeaderKind.Archived] = DrawerSectionHeaderState(SECTION_ARCHIVED, isFirst = firstSection, isStatic = true)
+                recentItems += DrawerListItem.Header(DrawerSectionHeaderKind.Archived)
+                place(
+                    FoldedRows(
+                        archived.map {
+                            row(it, pinned = false, isHidden = false).copy(
+                                indicator = Indicator.none,
+                                muted = false,
+                                unread = false,
+                                design = flatDesign,
+                                canHide = false,
+                                canUnhide = false,
+                                archived = true,
+                            )
+                        },
+                        hiddenCount = 0,
+                        hiddenMark = null,
+                    ),
+                )
+            }
+
+            if (pinnedRows.isEmpty() && recentItems.isEmpty() && (searching || state.hasConnected) && state.drawerListFooter == null) {
                 recentItems += DrawerListItem.Empty
             }
 
@@ -537,7 +677,6 @@ data class DrawerListModel(
                 rows = rows,
                 headers = headers,
                 shortcuts = shortcuts,
-                archivedCount = archivedCount,
                 serverNote = serverNote,
                 search = state.search,
                 footer = footer,
@@ -546,9 +685,28 @@ data class DrawerListModel(
                 reducedMotion = inputs.reducedMotion,
                 increasedContrast = inputs.increasedContrast,
                 projects = projects,
+                userSections = userSections,
             )
         }
     }
+}
+
+private enum class UnreadTier {
+    Question, Approval, Unread;
+
+    companion object {
+        fun of(row: DrawerListRow, questions: Set<String>): UnreadTier = when {
+            row.indicator != Indicator.attention -> Unread
+            row.session.id in questions -> Question
+            else -> Approval
+        }
+    }
+}
+
+private fun busyStart(session: OpenCodeSession): Long {
+    val busy = session.busyMilliseconds ?: return Long.MAX_VALUE
+    val idle = session.idleMilliseconds
+    return if (idle != null && busy < idle) Long.MAX_VALUE else busy
 }
 
 private data class FoldedRows(
@@ -568,12 +726,11 @@ private fun foldRows(entries: List<DrawerListRow>, collapsed: Boolean, keepSelec
             continue
         }
         hiddenCount += 1
-        if (entry.indicator == Indicator.attention) {
-            mark = DrawerHiddenMark.Attention
-        } else if ((entry.indicator == Indicator.unread || entry.unsent == DrawerListRow.Unsent.Failed) && mark != DrawerHiddenMark.Attention) {
-            mark = DrawerHiddenMark.Unread
-        } else if (entry.indicator == Indicator.running && mark == null) {
-            mark = DrawerHiddenMark.Working
+        when (entry.shownIndicator) {
+            Indicator.attention -> mark = DrawerHiddenMark.Attention
+            Indicator.failed, Indicator.unread -> if (mark != DrawerHiddenMark.Attention) mark = DrawerHiddenMark.Unread
+            Indicator.running -> if (mark == null) mark = DrawerHiddenMark.Working
+            Indicator.none -> Unit
         }
     }
     return FoldedRows(visible, hiddenCount, mark)

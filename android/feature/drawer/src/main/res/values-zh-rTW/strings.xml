@@ -27,11 +27,8 @@
     <string name="drawer_shortcut_previous">上一個工作階段</string>
     <string name="drawer_shortcut_next">下一個工作階段</string>
 
-    <!-- Archived page -->
+    <!-- Archived search results -->
     <string name="drawer_archived">已封存</string>
-    <string name="drawer_archived_search_placeholder">搜尋已封存項目</string>
-    <string name="drawer_archived_empty">沒有已封存的工作階段</string>
-    <string name="drawer_no_results">無結果</string>
 
     <!-- Session row actions -->
     <string name="drawer_row_selected">已選取</string>
@@ -139,6 +136,7 @@
     <string name="drawer_row_needs_input_state">需要你回應</string>
     <string name="drawer_row_working_state">工作中</string>
     <string name="drawer_row_unread_state">未讀</string>
+    <string name="drawer_row_failed_state">失敗</string>
     <string name="drawer_row_unsent_failed_state">無法傳送</string>
     <string name="drawer_row_unsent_sending_state">傳送中</string>
 
@@ -189,4 +187,32 @@
     <string name="drawer_inbox_home_expanded">Expanded</string>
     <string name="drawer_inbox_home_collapsed">Collapsed</string>
     <string name="drawer_inbox_home_empty">Sessions you work on will appear here</string>
+    <string name="drawer_no_results">無結果</string>
+
+    <!-- Sidebar sort, sections and hide -->
+    <string name="drawer_sidebar_sort_recent">最近</string>
+    <string name="drawer_sidebar_sort_manual">手動</string>
+    <string name="drawer_sidebar_hidden_until_reply">已隱藏至有回覆</string>
+    <string name="drawer_sidebar_sort">排序</string>
+    <string name="drawer_sidebar_sections">區段</string>
+    <string name="drawer_sidebar_new_section">新增區段</string>
+    <string name="drawer_sidebar_new_section_ellipsis">新增區段…</string>
+    <string name="drawer_sidebar_rename_section">重新命名區段</string>
+    <string name="drawer_sidebar_remove_section">移除區段</string>
+    <string name="drawer_sidebar_remove_from_section">從區段移除</string>
+    <string name="drawer_sidebar_move_to_section">移至區段</string>
+    <string name="drawer_sidebar_section_name_placeholder">區段名稱</string>
+    <string name="drawer_sidebar_create">建立</string>
+    <string name="drawer_sidebar_rename_named">重新命名「%1$s」</string>
+    <string name="drawer_sidebar_remove_named">移除「%1$s」</string>
+    <string name="drawer_sidebar_hide_all">全部隱藏</string>
+    <string name="drawer_sidebar_hide_session">隱藏工作階段</string>
+    <string name="drawer_sidebar_hide_1h">1 小時</string>
+    <string name="drawer_sidebar_hide_4h">4 小時</string>
+    <string name="drawer_sidebar_hide_1d">1 天</string>
+    <string name="drawer_sidebar_hide_1w">1 週</string>
+    <string name="drawer_sidebar_hide_until_reply">直到有回覆</string>
+    <string name="drawer_sidebar_hide_forever">永久</string>
+    <string name="drawer_sidebar_move_up">上移</string>
+    <string name="drawer_sidebar_move_down">下移</string>
 </resources>

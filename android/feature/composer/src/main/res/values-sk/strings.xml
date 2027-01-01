@@ -84,7 +84,25 @@
     <string name="composer_request_summary_show_command_action">Zobraziť celý príkaz</string>
     <string name="composer_request_summary_show_details_action">Zobraziť všetky podrobnosti</string>
     <string name="composer_request_allow_once">Povoliť raz</string>
+    <string name="composer_request_allow">Povoliť</string>
     <string name="composer_request_sending_description">Odosiela sa</string>
+    <string name="composer_permission_command">Spustiť tento príkaz?</string>
+    <string name="composer_permission_commands">Spustiť tieto príkazy?</string>
+    <string name="composer_permission_read">Prečítať tento súbor?</string>
+    <string name="composer_permission_reads">Prečítať tieto súbory?</string>
+    <string name="composer_permission_edit">Upraviť tento súbor?</string>
+    <string name="composer_permission_edits">Upraviť tieto súbory?</string>
+    <string name="composer_permission_directory">Pristúpiť k tomuto externému adresáru?</string>
+    <string name="composer_permission_fetch">Načítať túto URL?</string>
+    <string name="composer_permission_api">Volať API OpenCode?</string>
+    <string name="composer_permission_search">Hľadať na webe?</string>
+    <string name="composer_permission_glob">Nájsť zodpovedajúce súbory?</string>
+    <string name="composer_permission_grep">Prehľadať obsah súborov?</string>
+    <string name="composer_permission_skill">Načítať túto zručnosť?</string>
+    <string name="composer_permission_question">Položiť otázku?</string>
+    <string name="composer_permission_todos">Aktualizovať zoznam úloh?</string>
+    <string name="composer_permission_task">Spustiť tohto subagenta?</string>
+    <string name="composer_permission_tool">Povoliť %1$s?</string>
 
     <!-- Request review sheet -->
     <string name="composer_review_requested_by">Na žiadosť %1$s</string>
@@ -190,6 +208,12 @@
     <string name="composer_dictation_locale_unsupported">Diktovanie zatiaľ nie je dostupné vo vašom jazyku.</string>
     <string name="composer_dictation_audio_unavailable">Nepodarilo sa spustiť zvukovú reláciu pre diktovanie.</string>
     <string name="composer_dictation_recognizer_failed">Nepodarilo sa prepísať diktovanie</string>
+    <string name="composer_dictation_timed_out">Nepodarilo sa prepísať diktovanie. Vypršal časový limit požiadavky.</string>
+    <string name="composer_dictation_model_missing">V nastaveniach vyberte model na prepis.</string>
+    <string name="composer_dictation_audio_too_long">Nahrávka je príliš dlhá na prepis.</string>
+    <string name="composer_dictation_server_failed">Nepodarilo sa prepísať diktovanie.</string>
+    <string name="composer_dictation_no_server">Pripojte sa k serveru OpenCode, ak chcete používať vzdialené diktovanie.</string>
+    <string name="composer_dictation_retry_missing">Nepodarilo sa zopakovať diktovanie. Nahrávka už nie je dostupná.</string>
 
     <!-- File attachments -->
     <string name="composer_file_uploading_description">Nahráva sa, %1$s</string>

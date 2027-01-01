@@ -27,11 +27,8 @@
     <string name="drawer_shortcut_previous">Sesi sebelumnya</string>
     <string name="drawer_shortcut_next">Sesi seterusnya</string>
 
-    <!-- Archived page -->
+    <!-- Archived search results -->
     <string name="drawer_archived">Diarkibkan</string>
-    <string name="drawer_archived_search_placeholder">Cari dalam arkib</string>
-    <string name="drawer_archived_empty">Tiada sesi diarkibkan</string>
-    <string name="drawer_no_results">Tiada hasil</string>
 
     <!-- Session row actions -->
     <string name="drawer_row_selected">Dipilih</string>
@@ -139,6 +136,7 @@
     <string name="drawer_row_needs_input_state">Memerlukan input anda</string>
     <string name="drawer_row_working_state">Sedang bekerja</string>
     <string name="drawer_row_unread_state">Belum dibaca</string>
+    <string name="drawer_row_failed_state">Gagal</string>
     <string name="drawer_row_unsent_failed_state">Tidak dapat menghantar</string>
     <string name="drawer_row_unsent_sending_state">Menghantar</string>
 
@@ -189,4 +187,32 @@
     <string name="drawer_inbox_home_expanded">Expanded</string>
     <string name="drawer_inbox_home_collapsed">Collapsed</string>
     <string name="drawer_inbox_home_empty">Sessions you work on will appear here</string>
+    <string name="drawer_no_results">Tiada hasil</string>
+
+    <!-- Sidebar sort, sections and hide -->
+    <string name="drawer_sidebar_sort_recent">Terkini</string>
+    <string name="drawer_sidebar_sort_manual">Manual</string>
+    <string name="drawer_sidebar_hidden_until_reply">Disembunyikan sehingga dibalas</string>
+    <string name="drawer_sidebar_sort">Isih</string>
+    <string name="drawer_sidebar_sections">Bahagian</string>
+    <string name="drawer_sidebar_new_section">Bahagian baharu</string>
+    <string name="drawer_sidebar_new_section_ellipsis">Bahagian baharu…</string>
+    <string name="drawer_sidebar_rename_section">Namakan semula bahagian</string>
+    <string name="drawer_sidebar_remove_section">Alih keluar bahagian</string>
+    <string name="drawer_sidebar_remove_from_section">Alih keluar daripada bahagian</string>
+    <string name="drawer_sidebar_move_to_section">Alih ke bahagian</string>
+    <string name="drawer_sidebar_section_name_placeholder">Nama bahagian</string>
+    <string name="drawer_sidebar_create">Cipta</string>
+    <string name="drawer_sidebar_rename_named">Namakan semula %1$s</string>
+    <string name="drawer_sidebar_remove_named">Alih keluar %1$s</string>
+    <string name="drawer_sidebar_hide_all">Sembunyikan semua</string>
+    <string name="drawer_sidebar_hide_session">Sembunyikan sesi</string>
+    <string name="drawer_sidebar_hide_1h">Selama 1 jam</string>
+    <string name="drawer_sidebar_hide_4h">Selama 4 jam</string>
+    <string name="drawer_sidebar_hide_1d">Selama 1 hari</string>
+    <string name="drawer_sidebar_hide_1w">Selama 1 minggu</string>
+    <string name="drawer_sidebar_hide_until_reply">Sehingga dibalas</string>
+    <string name="drawer_sidebar_hide_forever">Selama-lamanya</string>
+    <string name="drawer_sidebar_move_up">Alih ke atas</string>
+    <string name="drawer_sidebar_move_down">Alih ke bawah</string>
 </resources>

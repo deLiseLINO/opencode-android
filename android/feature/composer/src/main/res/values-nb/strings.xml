@@ -37,8 +37,17 @@
 
     <!-- Pasted text -->
     <string name="composer_pasted_text_open_action">Åpne teksten</string>
+    <string name="composer_pasted_text_open_edit_action">Åpne teksten for å se eller redigere</string>
     <string name="composer_pasted_text_unwrap_description">Ikke bryt linjer</string>
     <string name="composer_pasted_text_wrap_description">Bryt linjer</string>
+    <string name="composer_pasted_text_edited">Redigert</string>
+    <string name="composer_pasted_text_more_description">Mer</string>
+    <string name="composer_pasted_text_discard_title">Forkaste endringene?</string>
+    <string name="composer_pasted_text_discard_confirm">Forkast endringer</string>
+    <string name="composer_pasted_text_keep_editing">Fortsett å redigere</string>
+    <string name="composer_pasted_text_save_failed_title">Kunne ikke lagre endringene</string>
+    <string name="composer_pasted_text_save_failed_message">Denne innlimte teksten kan ikke lenger redigeres i utkastet. Kopier endringene dine før du lukker for å beholde dem.</string>
+    <string name="composer_pasted_text_copy_text">Kopier tekst</string>
 
     <!-- Permission request -->
     <string name="composer_request_always_allow">Tillat alltid</string>
@@ -99,6 +108,8 @@
     <string name="composer_permission_todos">Oppdatere oppgavelisten?</string>
     <string name="composer_permission_task">Starte denne underagenten?</string>
     <string name="composer_permission_tool">Tillate %1$s?</string>
+    <!-- Last row of a tool call's arguments when some are left out; %1$d is how many -->
+    <string name="composer_permission_more_arguments">+%1$d til</string>
 
     <!-- Request review sheet -->
     <string name="composer_review_requested_by">Forespurt av %1$s</string>
@@ -181,6 +192,7 @@
     <string name="composer_autocomplete_command">Kommando</string>
     <string name="composer_autocomplete_btw">Still et sidespørsmål</string>
     <string name="composer_autocomplete_connect">Koble til en leverandør</string>
+    <string name="composer_autocomplete_terminal">Åpne terminal</string>
     <string name="composer_autocomplete_no_matches">Ingen treff for «%1$s»</string>
     <string name="composer_autocomplete_skill_description">Ferdighet, %1$s</string>
     <string name="composer_autocomplete_subagent_description">Underagent, %1$s</string>
@@ -211,7 +223,6 @@
 
     <!-- File attachments -->
     <string name="composer_file_uploading_description">Laster opp, %1$s</string>
-    <!-- Diff preview -->
     <!-- Request dock -->
     <string name="composer_request_dismiss_failed">Kunne ikke avvise forespørselen</string>
     <string name="composer_request_answer_failed">Kunne ikke sende svaret</string>

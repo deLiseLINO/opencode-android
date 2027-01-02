@@ -37,8 +37,17 @@
 
     <!-- Pasted text -->
     <string name="composer_pasted_text_open_action">Матнро кушоед</string>
+    <string name="composer_pasted_text_open_edit_action">Матнро барои дидан ё таҳрир кушоед</string>
     <string name="composer_pasted_text_unwrap_description">Сатрҳоро нашиканед</string>
     <string name="composer_pasted_text_wrap_description">Сатрҳоро шиканед</string>
+    <string name="composer_pasted_text_edited">Таҳрир шуд</string>
+    <string name="composer_pasted_text_more_description">Бештар</string>
+    <string name="composer_pasted_text_discard_title">Тағйиротро бекор мекунед?</string>
+    <string name="composer_pasted_text_discard_confirm">Бекор кардани тағйирот</string>
+    <string name="composer_pasted_text_keep_editing">Таҳрирро идома диҳед</string>
+    <string name="composer_pasted_text_save_failed_title">Тағйирот захира нашуд</string>
+    <string name="composer_pasted_text_save_failed_message">Ин матни часпондашударо дигар дар пешнавис таҳрир кардан мумкин нест. Барои нигоҳ доштани таҳрирҳои худ, пеш аз бастан онҳоро нусхабардорӣ кунед.</string>
+    <string name="composer_pasted_text_copy_text">Матнро нусхабардорӣ кунед</string>
 
     <!-- Permission request -->
     <string name="composer_request_always_allow">Ҳамеша иҷозат диҳед</string>
@@ -99,6 +108,8 @@
     <string name="composer_permission_todos">Рӯйхати вазифаҳо навсозӣ шавад?</string>
     <string name="composer_permission_task">Ин зер-агент оғоз шавад?</string>
     <string name="composer_permission_tool">Ба %1$s иҷозат дода шавад?</string>
+    <!-- Last row of a tool call's arguments when some are left out; %1$d is how many -->
+    <string name="composer_permission_more_arguments">Боз +%1$d</string>
 
     <!-- Request review sheet -->
     <string name="composer_review_requested_by">Дархост аз %1$s</string>
@@ -181,6 +192,7 @@
     <string name="composer_autocomplete_command">Фармон</string>
     <string name="composer_autocomplete_btw">Саволи алоҳида диҳед</string>
     <string name="composer_autocomplete_connect">Таъминкунандаро пайваст кунед</string>
+    <string name="composer_autocomplete_terminal">Терминалро кушоед</string>
     <string name="composer_autocomplete_no_matches">Барои «%1$s» мувофиқат нест</string>
     <string name="composer_autocomplete_skill_description">Маҳорат, %1$s</string>
     <string name="composer_autocomplete_subagent_description">Зер-агент, %1$s</string>
@@ -211,7 +223,6 @@
 
     <!-- File attachments -->
     <string name="composer_file_uploading_description">Бор карда мешавад, %1$s</string>
-    <!-- Diff preview -->
     <!-- Request dock -->
     <string name="composer_request_dismiss_failed">Рад кардани дархост нашуд</string>
     <string name="composer_request_answer_failed">Фиристодани ҷавоб нашуд</string>

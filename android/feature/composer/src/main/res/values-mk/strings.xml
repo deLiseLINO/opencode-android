@@ -37,8 +37,17 @@
 
     <!-- Pasted text -->
     <string name="composer_pasted_text_open_action">Отвори го текстот</string>
+    <string name="composer_pasted_text_open_edit_action">Отвори го текстот за преглед или уредување</string>
     <string name="composer_pasted_text_unwrap_description">Не преломувај редови</string>
     <string name="composer_pasted_text_wrap_description">Преломи редови</string>
+    <string name="composer_pasted_text_edited">Уредено</string>
+    <string name="composer_pasted_text_more_description">Повеќе</string>
+    <string name="composer_pasted_text_discard_title">Да се отфрлат промените?</string>
+    <string name="composer_pasted_text_discard_confirm">Отфрли ги промените</string>
+    <string name="composer_pasted_text_keep_editing">Продолжи со уредување</string>
+    <string name="composer_pasted_text_save_failed_title">Не успеа зачувувањето на промените</string>
+    <string name="composer_pasted_text_save_failed_message">Овој залепен текст веќе не може да се уредува во нацртот. Копирај ги промените пред да затвориш за да ги зачуваш.</string>
+    <string name="composer_pasted_text_copy_text">Копирај текст</string>
 
     <!-- Permission request -->
     <string name="composer_request_always_allow">Дозволете секогаш</string>
@@ -99,6 +108,8 @@
     <string name="composer_permission_todos">Да се ажурира списокот со задачи?</string>
     <string name="composer_permission_task">Да се стартува овој субагенс?</string>
     <string name="composer_permission_tool">Да се дозволи %1$s?</string>
+    <!-- Last row of a tool call's arguments when some are left out; %1$d is how many -->
+    <string name="composer_permission_more_arguments">Уште %1$d</string>
 
     <!-- Request review sheet -->
     <string name="composer_review_requested_by">Побарано од %1$s</string>
@@ -181,6 +192,7 @@
     <string name="composer_autocomplete_command">Наредба</string>
     <string name="composer_autocomplete_btw">Постави споредно прашање</string>
     <string name="composer_autocomplete_connect">Поврзи провајдер</string>
+    <string name="composer_autocomplete_terminal">Отвори терминал</string>
     <string name="composer_autocomplete_no_matches">Нема совпаѓања за „%1$s“</string>
     <string name="composer_autocomplete_skill_description">Вештина, %1$s</string>
     <string name="composer_autocomplete_subagent_description">Субагенс, %1$s</string>
@@ -211,7 +223,6 @@
 
     <!-- File attachments -->
     <string name="composer_file_uploading_description">Се поставува, %1$s</string>
-    <!-- Diff preview -->
     <!-- Request dock -->
     <string name="composer_request_dismiss_failed">Не успеа отфрлањето на барањето</string>
     <string name="composer_request_answer_failed">Не успеа испраќањето на одговорот</string>

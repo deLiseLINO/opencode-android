@@ -264,6 +264,10 @@ fun SessionView(
     val agentScope by store.observe { "${it.server.persistenceID}|${it.session?.id ?: "draft"}" }
     val errorMessage by store.observe { it.errorMessage }
     val identity by store.observe { it.transcriptIdentity }
+    val terminalVisible by store.observe { it.terminalVisible }
+    LaunchedEffect(terminalVisible) {
+        if (terminalVisible) composerHost.dismissComposerKeyboard()
+    }
     val showsSessionMedia by store.observe { it.sessionMediaFilter != null }
     // Read in composition, not in the SideEffect: SideEffect reads aren't observed, so an import
     // finishing would leave the host's copy stale.
@@ -302,7 +306,11 @@ fun SessionView(
         // The + menu draws above the background-work capsule (iOS: the menu's glass covers it).
         // iOS `ComposerWindowTouchObserver` on the window: the screen's latest touch-down, for the
         // model chip's double-tap check.
-        Box(modifier.composerWindowTouches(composerHost.fieldLink.windowTouches)) {
+        SessionTerminalLayout(
+            modifier = modifier.composerWindowTouches(composerHost.fieldLink.windowTouches),
+            store = store,
+            visible = terminalVisible && !isInertPreview,
+        ) {
         BackgroundWorkPresentation(
             anchor = backgroundWorkAnchor,
             sessionID = work.sessionID,
@@ -927,6 +935,7 @@ private fun SessionPendingAttachments(store: StoreOf<State, Action>, composerExp
     val location by store.observe { it.pendingLocation }
     val isLocating by store.observe { it.isLocating }
     val quotes by store.observe { it.pendingQuotes }
+    val isWaitingForUploads by store.observe { it.isWaitingForUploads }
     val presenter = LocalMediaPresenter.current
     val reducedMotion = rememberReduceMotion()
     val context = LocalContext.current
@@ -946,10 +955,18 @@ private fun SessionPendingAttachments(store: StoreOf<State, Action>, composerExp
         onRemoveQuote = { store.send(Action.quoteRemoved(it)) },
         commentingQuoteID = host?.commentingQuoteID,
         onOpenQuote = { host?.commentingQuoteID = it },
+        canEditPastedText = !isWaitingForUploads,
         onOpenPastedText = { attachment ->
             val text = attachment.pastedText
             val summary = attachment.pasted
             if (text != null && summary != null) {
+                val attachmentID = attachment.id
+                val onSave: ((String) -> Boolean)? = if (store.state.isWaitingForUploads) {
+                    null
+                } else {
+                    { updated -> applyPastedTextEdit(attachmentID, updated, store) }
+                }
+                host?.dismissComposerKeyboard()
                 presenter?.present(sourceID = null, isMedia = false, reducesMotion = reducedMotion, screenName = localized(R.string.session_pasted_text_screen_title)) { viewer ->
                     PastedTextViewer(
                         text = text,
@@ -957,6 +974,7 @@ private fun SessionPendingAttachments(store: StoreOf<State, Action>, composerExp
                         onCopy = { store.send(Action.CopyTextTapped(it)) },
                         onShare = { shareText(context, it) },
                         onDone = { viewer.dismiss() },
+                        onSave = onSave,
                     )
                 }
             }

@@ -37,8 +37,17 @@
 
     <!-- Pasted text -->
     <string name="composer_pasted_text_open_action">पाठ खोल्नुहोस्</string>
+    <string name="composer_pasted_text_open_edit_action">हेर्न वा सम्पादन गर्न पाठ खोल्नुहोस्</string>
     <string name="composer_pasted_text_unwrap_description">लाइनहरू नबेर्नुहोस्</string>
     <string name="composer_pasted_text_wrap_description">लाइनहरू बेर्नुहोस्</string>
+    <string name="composer_pasted_text_edited">सम्पादन गरियो</string>
+    <string name="composer_pasted_text_more_description">थप</string>
+    <string name="composer_pasted_text_discard_title">परिवर्तनहरू खारेज गर्ने?</string>
+    <string name="composer_pasted_text_discard_confirm">परिवर्तनहरू खारेज गर्नुहोस्</string>
+    <string name="composer_pasted_text_keep_editing">सम्पादन जारी राख्नुहोस्</string>
+    <string name="composer_pasted_text_save_failed_title">परिवर्तनहरू बचत गर्न सकिएन</string>
+    <string name="composer_pasted_text_save_failed_message">यो टाँसिएको पाठ अब मस्यौदामा सम्पादन गर्न सकिँदैन। आफ्ना सम्पादनहरू राख्न बन्द गर्नुअघि प्रतिलिपि गर्नुहोस्।</string>
+    <string name="composer_pasted_text_copy_text">पाठ प्रतिलिपि गर्नुहोस्</string>
 
     <!-- Permission request -->
     <string name="composer_request_always_allow">सधैं अनुमति दिनुहोस्</string>
@@ -99,6 +108,8 @@
     <string name="composer_permission_todos">कार्य सूची अपडेट गर्ने?</string>
     <string name="composer_permission_task">यो उप-एजेन्ट सुरु गर्ने?</string>
     <string name="composer_permission_tool">%1$s लाई अनुमति दिने?</string>
+    <!-- Last row of a tool call's arguments when some are left out; %1$d is how many -->
+    <string name="composer_permission_more_arguments">+%1$d थप</string>
 
     <!-- Request review sheet -->
     <string name="composer_review_requested_by">%1$s द्वारा अनुरोध गरिएको</string>
@@ -181,6 +192,7 @@
     <string name="composer_autocomplete_command">आदेश</string>
     <string name="composer_autocomplete_btw">छुट्टै प्रश्न सोध्नुहोस्</string>
     <string name="composer_autocomplete_connect">प्रदायक जडान गर्नुहोस्</string>
+    <string name="composer_autocomplete_terminal">टर्मिनल खोल्नुहोस्</string>
     <string name="composer_autocomplete_no_matches">“%1$s” सँग कुनै मिलान छैन</string>
     <string name="composer_autocomplete_skill_description">सीप, %1$s</string>
     <string name="composer_autocomplete_subagent_description">उप-एजेन्ट, %1$s</string>
@@ -211,7 +223,6 @@
 
     <!-- File attachments -->
     <string name="composer_file_uploading_description">अपलोड गर्दै, %1$s</string>
-    <!-- Diff preview -->
     <!-- Request dock -->
     <string name="composer_request_dismiss_failed">अनुरोध खारेज गर्न सकिएन</string>
     <string name="composer_request_answer_failed">उत्तर पठाउन सकिएन</string>

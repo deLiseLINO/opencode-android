@@ -37,8 +37,17 @@
 
     <!-- Pasted text -->
     <string name="composer_pasted_text_open_action">Opna textann</string>
+    <string name="composer_pasted_text_open_edit_action">Opna textann til að skoða eða breyta</string>
     <string name="composer_pasted_text_unwrap_description">Ekki skipta línum</string>
     <string name="composer_pasted_text_wrap_description">Skipta línum</string>
+    <string name="composer_pasted_text_edited">Breytt</string>
+    <string name="composer_pasted_text_more_description">Meira</string>
+    <string name="composer_pasted_text_discard_title">Henda breytingum?</string>
+    <string name="composer_pasted_text_discard_confirm">Henda breytingum</string>
+    <string name="composer_pasted_text_keep_editing">Halda áfram að breyta</string>
+    <string name="composer_pasted_text_save_failed_title">Ekki tókst að vista breytingar</string>
+    <string name="composer_pasted_text_save_failed_message">Ekki er lengur hægt að breyta þessum innlímda texta í drögunum. Afritaðu breytingarnar þínar áður en þú lokar til að halda þeim.</string>
+    <string name="composer_pasted_text_copy_text">Afrita texta</string>
 
     <!-- Permission request -->
     <string name="composer_request_always_allow">Leyfðu alltaf</string>
@@ -99,6 +108,8 @@
     <string name="composer_permission_todos">Uppfæra verkefnalistann?</string>
     <string name="composer_permission_task">Ræsa þennan undirfulltrúa?</string>
     <string name="composer_permission_tool">Leyfa %1$s?</string>
+    <!-- Last row of a tool call's arguments when some are left out; %1$d is how many -->
+    <string name="composer_permission_more_arguments">+%1$d í viðbót</string>
 
     <!-- Request review sheet -->
     <string name="composer_review_requested_by">%1$s óskaði eftir þessu</string>
@@ -181,6 +192,7 @@
     <string name="composer_autocomplete_command">Skipun</string>
     <string name="composer_autocomplete_btw">Spyrja hliðarspurningar</string>
     <string name="composer_autocomplete_connect">Tengja þjónustuveitu</string>
+    <string name="composer_autocomplete_terminal">Opna útstöð</string>
     <string name="composer_autocomplete_no_matches">Engar samsvaranir fyrir „%1$s“</string>
     <string name="composer_autocomplete_skill_description">Færni, %1$s</string>
     <string name="composer_autocomplete_subagent_description">Undirfulltrúi, %1$s</string>
@@ -211,7 +223,6 @@
 
     <!-- File attachments -->
     <string name="composer_file_uploading_description">Hleður upp, %1$s</string>
-    <!-- Diff preview -->
     <!-- Request dock -->
     <string name="composer_request_dismiss_failed">Ekki tókst að loka beiðni</string>
     <string name="composer_request_answer_failed">Ekki tókst að senda svar</string>

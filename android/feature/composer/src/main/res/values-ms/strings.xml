@@ -37,8 +37,17 @@
 
     <!-- Pasted text -->
     <string name="composer_pasted_text_open_action">Buka teks</string>
+    <string name="composer_pasted_text_open_edit_action">Buka teks untuk melihat atau menyunting</string>
     <string name="composer_pasted_text_unwrap_description">Jangan balut baris</string>
     <string name="composer_pasted_text_wrap_description">Balut baris</string>
+    <string name="composer_pasted_text_edited">Disunting</string>
+    <string name="composer_pasted_text_more_description">Lagi</string>
+    <string name="composer_pasted_text_discard_title">Buang perubahan?</string>
+    <string name="composer_pasted_text_discard_confirm">Buang perubahan</string>
+    <string name="composer_pasted_text_keep_editing">Teruskan menyunting</string>
+    <string name="composer_pasted_text_save_failed_title">Tidak dapat menyimpan perubahan</string>
+    <string name="composer_pasted_text_save_failed_message">Teks yang ditampal ini tidak lagi boleh disunting dalam draf. Salin suntingan anda sebelum menutup untuk menyimpannya.</string>
+    <string name="composer_pasted_text_copy_text">Salin teks</string>
 
     <!-- Permission request -->
     <string name="composer_request_always_allow">Benarkan sentiasa</string>
@@ -97,6 +106,8 @@
     <string name="composer_permission_todos">Kemas kini senarai tugas?</string>
     <string name="composer_permission_task">Mulakan subagen ini?</string>
     <string name="composer_permission_tool">Benarkan %1$s?</string>
+    <!-- Last row of a tool call's arguments when some are left out; %1$d is how many -->
+    <string name="composer_permission_more_arguments">+%1$d lagi</string>
 
     <!-- Request review sheet -->
     <string name="composer_review_requested_by">Diminta oleh %1$s</string>
@@ -178,6 +189,7 @@
     <string name="composer_autocomplete_command">Arahan</string>
     <string name="composer_autocomplete_btw">Tanya soalan sampingan</string>
     <string name="composer_autocomplete_connect">Sambung penyedia</string>
+    <string name="composer_autocomplete_terminal">Buka terminal</string>
     <string name="composer_autocomplete_no_matches">Tiada padanan untuk “%1$s”</string>
     <string name="composer_autocomplete_skill_description">Kemahiran, %1$s</string>
     <string name="composer_autocomplete_subagent_description">Subagen, %1$s</string>
@@ -208,7 +220,6 @@
 
     <!-- File attachments -->
     <string name="composer_file_uploading_description">Memuat naik, %1$s</string>
-    <!-- Diff preview -->
     <!-- Request dock -->
     <string name="composer_request_dismiss_failed">Tidak dapat mengabaikan permintaan</string>
     <string name="composer_request_answer_failed">Tidak dapat menghantar jawapan</string>

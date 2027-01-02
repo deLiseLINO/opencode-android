@@ -37,8 +37,17 @@
 
     <!-- Pasted text -->
     <string name="composer_pasted_text_open_action">Atvērt tekstu</string>
+    <string name="composer_pasted_text_open_edit_action">Atvērt tekstu, lai skatītu vai rediģētu</string>
     <string name="composer_pasted_text_unwrap_description">Nelauzt rindas</string>
     <string name="composer_pasted_text_wrap_description">Lauzt rindas</string>
+    <string name="composer_pasted_text_edited">Rediģēts</string>
+    <string name="composer_pasted_text_more_description">Vairāk</string>
+    <string name="composer_pasted_text_discard_title">Atmest izmaiņas?</string>
+    <string name="composer_pasted_text_discard_confirm">Atmest izmaiņas</string>
+    <string name="composer_pasted_text_keep_editing">Turpināt rediģēt</string>
+    <string name="composer_pasted_text_save_failed_title">Neizdevās saglabāt izmaiņas</string>
+    <string name="composer_pasted_text_save_failed_message">Šo ielīmēto tekstu melnrakstā vairs nevar rediģēt. Pirms aizvēršanas nokopē savus labojumus, lai tos saglabātu.</string>
+    <string name="composer_pasted_text_copy_text">Kopēt tekstu</string>
 
     <!-- Permission request -->
     <string name="composer_request_always_allow">Atļaut vienmēr</string>
@@ -101,6 +110,8 @@
     <string name="composer_permission_todos">Atjaunināt uzdevumu sarakstu?</string>
     <string name="composer_permission_task">Palaist šo apakšaģentu?</string>
     <string name="composer_permission_tool">Atļaut %1$s?</string>
+    <!-- Last row of a tool call's arguments when some are left out; %1$d is how many -->
+    <string name="composer_permission_more_arguments">Vēl %1$d</string>
 
     <!-- Request review sheet -->
     <string name="composer_review_requested_by">Pieprasīja %1$s</string>
@@ -184,6 +195,7 @@
     <string name="composer_autocomplete_command">Komanda</string>
     <string name="composer_autocomplete_btw">Uzdot blakus jautājumu</string>
     <string name="composer_autocomplete_connect">Pievienot pakalpojumu sniedzēju</string>
+    <string name="composer_autocomplete_terminal">Atvērt termināli</string>
     <string name="composer_autocomplete_no_matches">Nav atbilstību vaicājumam “%1$s”</string>
     <string name="composer_autocomplete_skill_description">Prasme, %1$s</string>
     <string name="composer_autocomplete_subagent_description">Apakšaģents, %1$s</string>
@@ -214,7 +226,6 @@
 
     <!-- File attachments -->
     <string name="composer_file_uploading_description">Augšupielādē, %1$s</string>
-    <!-- Diff preview -->
     <!-- Request dock -->
     <string name="composer_request_dismiss_failed">Neizdevās aizvērt pieprasījumu</string>
     <string name="composer_request_answer_failed">Neizdevās nosūtīt atbildi</string>

@@ -37,8 +37,17 @@
 
     <!-- Pasted text -->
     <string name="composer_pasted_text_open_action">Hap tekstin</string>
+    <string name="composer_pasted_text_open_edit_action">Hap tekstin për ta parë ose redaktuar</string>
     <string name="composer_pasted_text_unwrap_description">Mos i mbështill rreshtat</string>
     <string name="composer_pasted_text_wrap_description">Mbështill rreshtat</string>
+    <string name="composer_pasted_text_edited">I redaktuar</string>
+    <string name="composer_pasted_text_more_description">Më shumë</string>
+    <string name="composer_pasted_text_discard_title">Të hidhen ndryshimet?</string>
+    <string name="composer_pasted_text_discard_confirm">Hidh ndryshimet</string>
+    <string name="composer_pasted_text_keep_editing">Vazhdo redaktimin</string>
+    <string name="composer_pasted_text_save_failed_title">Nuk u ruajtën dot ndryshimet</string>
+    <string name="composer_pasted_text_save_failed_message">Ky tekst i ngjitur nuk mund të redaktohet më në draft. Kopjo redaktimet e tua para mbylljes për t’i ruajtur.</string>
+    <string name="composer_pasted_text_copy_text">Kopjo tekstin</string>
 
     <!-- Permission request -->
     <string name="composer_request_always_allow">Lejo gjithmonë</string>
@@ -99,6 +108,8 @@
     <string name="composer_permission_todos">Të përditësohet lista e detyrave?</string>
     <string name="composer_permission_task">Të niset ky nënagjent?</string>
     <string name="composer_permission_tool">Të lejohet %1$s?</string>
+    <!-- Last row of a tool call's arguments when some are left out; %1$d is how many -->
+    <string name="composer_permission_more_arguments">+%1$d të tjera</string>
 
     <!-- Request review sheet -->
     <string name="composer_review_requested_by">Kërkuar nga %1$s</string>
@@ -181,6 +192,7 @@
     <string name="composer_autocomplete_command">Komanda</string>
     <string name="composer_autocomplete_btw">Bëj një pyetje anësore</string>
     <string name="composer_autocomplete_connect">Lidh një ofrues</string>
+    <string name="composer_autocomplete_terminal">Hap terminalin</string>
     <string name="composer_autocomplete_no_matches">Nuk ka përputhje për “%1$s”</string>
     <string name="composer_autocomplete_skill_description">Shkathtësi, %1$s</string>
     <string name="composer_autocomplete_subagent_description">Nënagjenti, %1$s</string>
@@ -211,7 +223,6 @@
 
     <!-- File attachments -->
     <string name="composer_file_uploading_description">Po ngarkohet, %1$s</string>
-    <!-- Diff preview -->
     <!-- Request dock -->
     <string name="composer_request_dismiss_failed">Nuk u largua dot kërkesa</string>
     <string name="composer_request_answer_failed">Nuk u dërgua dot përgjigjja</string>
